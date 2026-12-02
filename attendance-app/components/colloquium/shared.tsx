@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from 'react';
-import type { ColloquiumResult } from '../../lib/colloquium/types';
+import { colloquiumTitle } from '../../lib/colloquium/assessment';
+import type { ColloquiumResult, ColloquiumWeek } from '../../lib/colloquium/types';
 export class QuizError extends Error { constructor(public code: string) { super(code); } }
 const messages: Record<string, string> = {
   profile_conflict: 'Të dhënat nuk përputhen me profilin ekzistues. Kontrollo emrin, indeksin dhe emailin.',
@@ -29,6 +30,6 @@ export function Timer({ deadline, offset }: { deadline: string; offset: number }
   const seconds = Math.max(0, Math.ceil((Date.parse(deadline) - now - offset) / 1000));
   return <time className="cq-time" aria-label="Koha e mbetur" dateTime={deadline}>{Math.floor(seconds / 60).toString().padStart(2, '0')}:{(seconds % 60).toString().padStart(2, '0')}</time>;
 }
-export function Results({ results, loading = false, error, onRetry }: { results: ColloquiumResult[]; loading?: boolean; error?: string | null; onRetry?: () => void }) {
-  return <section className="cq-panel" aria-labelledby="cq-results"><p className="eyebrow">Pas përfundimit të kohës</p><h2 id="cq-results">Rezultatet · Kolokviumi I</h2>{loading && <p role="status">Duke ngarkuar rezultatet…</p>}{error && <p className="cq-notice" role="alert">Rezultatet nuk u rifreskuan. {error} {onRetry && <button type="button" onClick={onRetry}>Provo rezultatet përsëri</button>}</p>}{results.length ? <table className="cq-results"><thead><tr><th scope="col">Emri dhe mbiemri</th><th scope="col">Grupi</th><th scope="col">Pikët</th></tr></thead><tbody>{results.map((result, index) => <tr key={`${result.groupName}-${index}`}><th scope="row">{result.fullName}</th><td>{result.groupName}</td><td><strong>{result.score}/10</strong></td></tr>)}</tbody></table> : !loading && !error && <p>Rezultatet shfaqen këtu kur përfundon koha e grupit.</p>}</section>;
+export function Results({ results, week = 7, loading = false, error, onRetry }: { results: ColloquiumResult[]; week?: ColloquiumWeek; loading?: boolean; error?: string | null; onRetry?: () => void }) {
+  return <section className="cq-panel" aria-labelledby="cq-results"><p className="eyebrow">Pas përfundimit të kohës</p><h2 id="cq-results">Rezultatet · {colloquiumTitle(week)}</h2>{loading && <p role="status">Duke ngarkuar rezultatet…</p>}{error && <p className="cq-notice" role="alert">Rezultatet nuk u rifreskuan. {error} {onRetry && <button type="button" onClick={onRetry}>Provo rezultatet përsëri</button>}</p>}{results.length ? <table className="cq-results"><thead><tr><th scope="col">Emri dhe mbiemri</th><th scope="col">Grupi</th><th scope="col">Pikët</th></tr></thead><tbody>{results.map((result, index) => <tr key={`${result.groupName}-${index}`}><th scope="row">{result.fullName}</th><td>{result.groupName}</td><td><strong>{result.score}/10</strong></td></tr>)}</tbody></table> : !loading && !error && <p>Rezultatet shfaqen këtu kur përfundon koha e grupit.</p>}</section>;
 }

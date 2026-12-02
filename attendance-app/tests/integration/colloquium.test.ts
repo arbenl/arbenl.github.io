@@ -3,7 +3,11 @@ import type { Session } from 'next-auth';
 import postgres from 'postgres';
 import { beforeEach, afterAll, expect, it, vi } from 'vitest';
 import { sql as query } from 'drizzle-orm';
-vi.mock('../../lib/colloquium/bank', () => ({ getQuestionBank: () => Array.from({ length: 10 }, (_, i) => ({ id: `q${i}`, prompt: `Pyetje ${i}`, source: 'Synthetic test only', correctOptionId: 'correct', options: [{ id: 'correct', text: 'A' }, { id: 'wrong1', text: 'B' }, { id: 'wrong2', text: 'C' }] })) }));
+vi.mock('../../lib/colloquium/bank', () => ({
+  getQuestionBank: (version: string) => Array.from({ length: 10 }, (_, i) => version === 'mobile-02-v1' && i >= 6
+    ? { id: `q${i}`, prompt: `Pyetje ${i}`, source: 'Synthetic test only', acceptedAnswers: ['përgjigje'], options: [] }
+    : { id: `q${i}`, prompt: `Pyetje ${i}`, source: 'Synthetic test only', correctOptionId: 'correct', options: [{ id: 'correct', text: 'A' }, { id: 'wrong1', text: 'B' }, { id: 'wrong2', text: 'C' }] })
+}));
 import { staffState, openLobby, startRoom, registerColloquiumStudent, joinRoom, studentState, saveAnswer, submitAttempt, results } from '../../lib/colloquium/service';
 import { CURRENT_COURSE } from '../../lib/attendance/current-course';
 import { db } from '../../lib/db/client';
@@ -225,4 +229,37 @@ it.each(['answer', 'submit'] as const)('denies %s mutation from another-semester
   await saveAnswer(github, { roomId: room.id, questionId: question.id, optionId: question.options[2].id, revision: 1 });
   await submitAttempt(session, { roomId: room.id, revision: 2 });
   expect((await studentState(github, { roomId: room.id })).attempt?.submitted).toBe(true);
+});
+
+it('keeps a finished Colloquium I separate while receiving and scoring the mixed Colloquium II', async () => {
+  const first = await lobby();
+  const { session } = await enroll(first.token);
+  await joinRoom(session, { roomId: first.id, token: first.token });
+  await startRoom(professor, first.id);
+  await expire(first.id);
+  expect(await results(session)).toMatchObject([{ score: 0 }]);
+
+  const { rooms: [second] } = await openLobby(professor, { groupName: 'G1', weekNumber: 14 });
+  expect(second.weekNumber).toBe(14);
+  expect((await staffState(professor)).rooms).toMatchObject([{ id: first.id, state: 'finished' }]);
+  const another = await enroll(second.token, 2);
+  expect((await joinRoom(session, { roomId: second.id, token: second.token })).questions).toEqual([]);
+  await joinRoom(another.session, { roomId: second.id, token: second.token });
+  await startRoom(professor, second.id);
+  const state = await studentState(session, { weekNumber: 14 });
+  expect(state.questions.map(q => q.options.length)).toEqual([3, 3, 3, 3, 3, 3, 0, 0, 0, 0]);
+  expect(JSON.stringify(state.questions)).not.toMatch(/acceptedAnswers|correctOptionId|Synthetic/);
+  await expect(studentState(session, { weekNumber: 7, roomId: second.id, token: second.token })).rejects.toMatchObject({ code: 'invalid_room' });
+  const answer = { roomId: second.id, questionId: 'q6', revision: 0 };
+  await expect(saveAnswer(session, { ...answer, optionId: null })).rejects.toMatchObject({ code: 'invalid_answer' });
+  await expect(saveAnswer(session, { ...answer, questionId: 'q0', text: 'përgjigje' })).rejects.toMatchObject({ code: 'invalid_answer' });
+  await expect(saveAnswer(session, { ...answer, text: 'x'.repeat(121) })).rejects.toMatchObject({ code: 'invalid_request' });
+  await saveAnswer(session, { ...answer, text: ' PERGJIGJE. ' });
+  expect((await studentState(session, { weekNumber: 14 })).attempt?.answers.q6).toBe(' PERGJIGJE. ');
+  await submitAttempt(session, { roomId: second.id, revision: 1 });
+  expect(await results(session, 14)).toEqual([]);
+  await expire(second.id);
+  expect(await results(session, 14)).toEqual([{ fullName: 'Arta Test 1', groupName: 'G1', score: 1 }]);
+  expect(await results(professor, 14)).toHaveLength(2);
+  expect(await results(session)).toEqual([{ fullName: 'Arta Test 1', groupName: 'G1', score: 0 }]);
 });

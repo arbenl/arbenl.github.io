@@ -1021,3 +1021,24 @@ body:has(.cq-shell) .app-header { position: static; }
 .course-history { margin-block: 24px; }
 .course-history summary, .calendar-history summary { cursor: pointer; min-height: 44px; padding-block: 12px; font-weight: 750; line-height: 1.6; }
 @media (max-width: 42rem) { .course-actions > a { width: 100%; } }
+
+.cq-short-answer {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+}
+.cq-short-answer label {
+  font-weight: 650;
+}
+.cq-short-answer textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: 12px;
+  border: 1px solid #596e90;
+  border-radius: 12px;
+  resize: vertical;
+  color: #f4f7ff;
+  background: #111827;
+  font: inherit;
+  font-size: 17px;
+}

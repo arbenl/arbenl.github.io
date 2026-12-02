@@ -7,10 +7,11 @@ import { getSessionIdentity, requireStaff } from '../auth/session';
 import { CURRENT_COURSE } from '../attendance/current-course';
 import { normalizeStudentId, registrationNamesMatch } from '../attendance/normalize';
 import type { ClassroomStudent } from '../attendance/classroom-registration';
-import { ensureColloquiumSchema } from './schema';
+import { ensureColloquiumSchema, ensureColloquiumTwoSchema } from './schema';
+import { MAX_COLLOQUIUM_ANSWER } from './assessment';
 import { getQuestionBank } from './bank';
 import { publicQuestions, scoreAnswers, shuffleQuestions, type QuestionOrder } from './core';
-import type { ColloquiumRoom, ColloquiumState, ColloquiumResult, ColloquiumStaffState } from './types';
+import type { ColloquiumRoom, ColloquiumState, ColloquiumResult, ColloquiumStaffState, ColloquiumWeek } from './types';
 type DB = (typeof import('../db/client'))['db'];
 type Executor = Pick<DB, 'execute'>;
 const database = async () => (await import('../db/client')).db;
@@ -38,6 +39,7 @@ interface Room {
   id: string;
   semester_id: string;
   group_name: 'G1' | 'G2';
+  week_number: ColloquiumWeek;
   started_at: Date | null;
   deadline: Date | null;
   bank_version: string;
@@ -53,7 +55,7 @@ interface Attempt {
   score: number | null;
 }
 function roomView(r: Room, now: Date): ColloquiumRoom {
-  return { id: r.id, groupName: r.group_name, weekNumber: 7, state: !r.started_at ? 'lobby' : milliseconds(r.deadline!) <= milliseconds(now) ? 'finished' : 'live', startedAt: r.started_at ? iso(r.started_at) : null, deadline: r.deadline ? iso(r.deadline) : null };
+  return { id: r.id, groupName: r.group_name, weekNumber: r.week_number, state: !r.started_at ? 'lobby' : milliseconds(r.deadline!) <= milliseconds(now) ? 'finished' : 'live', startedAt: r.started_at ? iso(r.started_at) : null, deadline: r.deadline ? iso(r.deadline) : null };
 }
 async function currentSemester(db: Executor) {
   const rows = await db.execute(sql`select id from semesters where title=${CURRENT_COURSE.title} and status='active'`);
@@ -107,7 +109,7 @@ async function finalize(db: Executor, room: Room, now: Date) {
     await db.execute(sql`update colloquium_attempts set score=${scoreAnswers(a.question_order, a.answers, bank)},submitted_at=coalesce(submitted_at,${room.deadline}) where id=${a.id} and score is null`);
   }
 }
-export async function staffState(session: Session | null): Promise<ColloquiumStaffState> {
+export async function staffState(session: Session | null, week: ColloquiumWeek = 7): Promise<ColloquiumStaffState> {
   await requireStaff(session);
   const db = await database();
   await db.transaction(async (tx) => {
@@ -115,7 +117,7 @@ export async function staffState(session: Session | null): Promise<ColloquiumSta
   });
   const semester = await currentSemester(db);
   const now = await clock(db);
-  const rooms = await db.execute(sql`select * from colloquium_rooms where semester_id=${semester} order by group_name`);
+  const rooms = await db.execute(sql`select * from colloquium_rooms where semester_id=${semester} and week_number=${week} order by group_name`);
   const output = [];
   for (const row of rooms) {
     const r = row as unknown as Room;
@@ -126,30 +128,38 @@ export async function staffState(session: Session | null): Promise<ColloquiumSta
 }
 export async function openLobby(session: Session | null, input: unknown) {
   const owner = await requireStaff(session);
-  const parsed = z.object({ groupName: z.enum(['G1', 'G2']) }).safeParse(input);
+  const parsed = z.object({ groupName: z.enum(['G1', 'G2']), weekNumber: z.union([z.literal(7), z.literal(14)]).default(7) }).safeParse(input);
   if (!parsed.success)
     fail(400, 'invalid_request');
   const db = await database();
+  const week = parsed.data.weekNumber;
   await db.transaction(async (tx) => {
-    await ensureColloquiumSchema(tx);
+    if (week === 14) {
+      bankFor('mobile-02-v1');
+      await ensureColloquiumTwoSchema(tx);
+    } else {
+      await ensureColloquiumSchema(tx);
+    }
     const semester = await currentSemester(tx);
     const id = randomUUID();
-    await tx.execute(sql`insert into colloquium_rooms(id,semester_id,group_name,token_hash,created_by) values (${id},${semester},${parsed.data.groupName},${hash(roomToken(id))},${owner.userId}) on conflict(semester_id,week_number,group_name) do nothing`);
+    const version = week === 14 ? 'mobile-02-v1' : 'mobile-01-v1';
+    await tx.execute(sql`insert into colloquium_rooms(id,semester_id,week_number,group_name,bank_version,token_hash,created_by) values (${id},${semester},${week},${parsed.data.groupName},${version},${hash(roomToken(id))},${owner.userId}) on conflict(semester_id,week_number,group_name) do nothing`);
   });
-  return staffState(session);
+  return staffState(session, week);
 }
 export async function startRoom(session: Session | null, id: string) {
   await requireStaff(session);
   const db = await database();
   await ready(db);
-  await db.transaction(async (tx) => {
+  const week = await db.transaction(async (tx) => {
     const r = await loadRoom(tx, id, true);
     bankFor(r.bank_version);
     if (r.semester_id !== await currentSemester(tx))
       fail(409, 'wrong_semester');
     await tx.execute(sql`update colloquium_rooms set started_at=statement_timestamp(),deadline=statement_timestamp()+interval '600 seconds' where id=${id} and started_at is null`);
+    return r.week_number;
   });
-  return staffState(session);
+  return staffState(session, week);
 }
 export async function registerColloquiumStudent(input: unknown, ip: string): Promise<ClassroomStudent> {
   void ip;
@@ -218,7 +228,7 @@ export async function joinRoom(session: Session | null, input: unknown) {
     fail(400, 'invalid_request');
   const db = await database();
   await ready(db);
-  await db.transaction(async (tx) => {
+  const week = await db.transaction(async (tx) => {
     const who = await actor(tx, session);
     const r = await loadRoom(tx, parsed.data.roomId);
     await validToken(tx, r, parsed.data.token);
@@ -226,32 +236,34 @@ export async function joinRoom(session: Session | null, input: unknown) {
       fail(409, 'wrong_semester');
     if (!who.userId || !who.rosterId || who.semesterId !== r.semester_id)
       fail(409, 'registration_required');
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['colloquium-attempt', r.semester_id, who.userId])},0))`);
-    const previous = await tx.execute(sql`select room_id from colloquium_attempts where semester_id=${r.semester_id} and week_number=7 and user_id=${who.userId}`);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['colloquium-attempt', r.semester_id, r.week_number, who.userId])},0))`);
+    const previous = await tx.execute(sql`select room_id from colloquium_attempts where semester_id=${r.semester_id} and week_number=${r.week_number} and user_id=${who.userId}`);
     if (previous.length) {
       if (previous[0].room_id !== r.id)
         fail(409, 'attempt_exists');
-      return;
+      return r.week_number;
     }
     const latest = await loadRoom(tx, r.id);
     if (latest.deadline && milliseconds(latest.deadline) <= milliseconds(await clock(tx)))
       fail(409, 'room_finished');
-    await tx.execute(sql`insert into colloquium_attempts(room_id,semester_id,user_id,roster_id,question_order) values (${r.id},${r.semester_id},${who.userId},${who.rosterId},${JSON.stringify(shuffleQuestions(bankFor(r.bank_version)))}::jsonb)`);
+    await tx.execute(sql`insert into colloquium_attempts(room_id,semester_id,week_number,user_id,roster_id,question_order) values (${r.id},${r.semester_id},${r.week_number},${who.userId},${who.rosterId},${JSON.stringify(shuffleQuestions(bankFor(r.bank_version)))}::jsonb)`);
+    return r.week_number;
   });
-  return studentState(session, { roomId: parsed.data.roomId });
+  return studentState(session, { roomId: parsed.data.roomId, weekNumber: week });
 }
-async function studentResults(db: Executor, semester: string): Promise<ColloquiumResult[]> {
+async function studentResults(db: Executor, semester: string, week: ColloquiumWeek, ownRosterId?: string): Promise<ColloquiumResult[]> {
   const now = await clock(db);
-  const rooms = await db.execute(sql`select * from colloquium_rooms where semester_id=${semester} order by id`);
+  const rooms = await db.execute(sql`select * from colloquium_rooms where semester_id=${semester} and week_number=${week} order by id`);
   for (const row of rooms)
     await finalize(db, row as unknown as Room, now);
-  const rows = await db.execute(sql`select r.full_name,c.group_name,a.score from colloquium_attempts a join roster r on r.id=a.roster_id join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester} and c.deadline<=clock_timestamp() and a.score is not null`);
+  const rows = await db.execute(sql`select r.full_name,c.group_name,a.score from colloquium_attempts a join roster r on r.id=a.roster_id join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester} and a.week_number=${week} and c.deadline<=clock_timestamp() and a.score is not null ${ownRosterId ? sql`and a.roster_id=${ownRosterId}` : sql``}`);
   return rows.map(r => ({ fullName: r.full_name as string, groupName: r.group_name as 'G1' | 'G2', score: Number(r.score) })).sort((a, b) => a.fullName.localeCompare(b.fullName, 'sq', { sensitivity: 'base' }));
 }
-export async function results(session: Session | null) {
+export async function results(session: Session | null, week: ColloquiumWeek = 7) {
   const db = await database();
   await ready(db);
   let semester: string;
+  let ownRosterId: string | undefined;
   try {
     await requireStaff(session);
     semester = await currentSemester(db);
@@ -263,11 +275,12 @@ export async function results(session: Session | null) {
     semester = await currentSemester(db);
     if (who.semesterId !== semester)
       fail(403, 'wrong_semester');
+    if (week === 14) ownRosterId = who.rosterId;
   }
-  return db.transaction(tx => studentResults(tx, semester));
+  return db.transaction(tx => studentResults(tx, semester, week, ownRosterId));
 }
 export async function studentState(session: Session | null, input: unknown = {}): Promise<ColloquiumState> {
-  const parsed = z.object({ roomId: z.uuid().optional(), token: z.string().max(256).optional() }).safeParse(input);
+  const parsed = z.object({ roomId: z.uuid().optional(), token: z.string().max(256).optional(), weekNumber: z.union([z.literal(7), z.literal(14)]).default(7) }).safeParse(input);
   if (!parsed.success)
     fail(400, 'invalid_request');
   const db = await database();
@@ -278,11 +291,12 @@ export async function studentState(session: Session | null, input: unknown = {})
     const semester = await currentSemester(tx);
     const now = await clock(tx);
     const registered = !!who?.rosterId && who.semesterId === semester;
-    const allRooms = await tx.execute(sql`select * from colloquium_rooms where semester_id=${semester} order by group_name`);
+    const week = parsed.data.weekNumber;
+    const allRooms = await tx.execute(sql`select * from colloquium_rooms where semester_id=${semester} and week_number=${week} order by group_name`);
     let id = parsed.data.roomId;
     let attempt: Attempt | undefined;
     if (registered && who?.userId) {
-      const rows = await tx.execute(sql`select * from colloquium_attempts where semester_id=${semester} and user_id=${who.userId} and week_number=7`);
+      const rows = await tx.execute(sql`select * from colloquium_attempts where semester_id=${semester} and user_id=${who.userId} and week_number=${week}`);
       attempt = rows[0] as unknown as Attempt | undefined;
       if (!id)
         id = attempt?.room_id;
@@ -290,18 +304,20 @@ export async function studentState(session: Session | null, input: unknown = {})
     const r = id ? await loadRoom(tx, id) : undefined;
     if (r && r.semester_id !== semester)
       fail(403, 'wrong_semester');
+    if (r && r.week_number !== week)
+      fail(403, 'invalid_room');
     const own = attempt && r && attempt.room_id === r.id ? attempt : undefined;
     if (r && !own)
       await validToken(tx, r, parsed.data.token);
     // All group finalization uses one deterministic lock order. Do not finalize
     // the participant's room first: concurrent G1/G2 reads could deadlock.
-    const publishedResults = registered ? await studentResults(tx, semester) : [];
+    const publishedResults = registered ? await studentResults(tx, semester, week, week === 14 ? who?.rosterId : undefined) : [];
     const view = r ? roomView(r, now) : null;
     return { serverTime: iso(now), room: view, authenticated: !!who, registered, rooms: registered ? allRooms.map(row => roomView(row as unknown as Room, now)) : [], attempt: own ? { id: own.id, submitted: !!own.submitted_at || view?.state === 'finished', answers: own.answers, revisions: own.revisions, revision: own.revision } : null, questions: own && view?.state === 'live' && !own.submitted_at ? publicQuestions(own.question_order, bankFor(r!.bank_version)) : [], results: publishedResults };
   });
 }
 export async function saveAnswer(session: Session | null, input: unknown) {
-  const parsed = z.object({ roomId: z.uuid(), questionId: z.string().min(1).max(100), optionId: z.uuid().nullable(), revision: z.number().int().min(0) }).safeParse(input);
+  const parsed = z.object({ roomId: z.uuid(), questionId: z.string().min(1).max(100), optionId: z.union([z.uuid(), z.null()]).optional(), text: z.string().max(MAX_COLLOQUIUM_ANSWER).optional(), revision: z.number().int().min(0) }).safeParse(input);
   if (!parsed.success)
     fail(400, 'invalid_request');
   const data = parsed.data;
@@ -322,12 +338,18 @@ export async function saveAnswer(session: Session | null, input: unknown) {
     if (!r.deadline || milliseconds(now) >= milliseconds(r.deadline) || a.submitted_at)
       fail(409, 'attempt_closed');
     const q = a.question_order.find(x => x.id === data.questionId);
-    if (!q || data.optionId !== null && !q.options.some(o => o.id === data.optionId))
+    if (!q) fail(400, 'invalid_answer');
+    const isShortAnswer = r.week_number === 14 && !q.options.length;
+    if (isShortAnswer ? data.text === undefined || data.optionId !== undefined
+      : data.text !== undefined || data.optionId === undefined ||
+        (data.optionId !== null && !q.options.some(option => option.id === data.optionId))) {
       fail(400, 'invalid_answer');
+    }
+    const answer = isShortAnswer ? data.text! : data.optionId!;
     if ((a.revisions[data.questionId] ?? 0) !== data.revision)
       fail(409, 'stale_answer');
     const revisions = { ...a.revisions, [data.questionId]: data.revision + 1 };
-    const answers = { ...a.answers, [data.questionId]: data.optionId };
+    const answers = { ...a.answers, [data.questionId]: answer };
     // The clock is tested in the UPDATE as well, after any transaction/row lock wait.
     const updated = await tx.execute(sql`update colloquium_attempts set answers=${JSON.stringify(answers)}::jsonb,revisions=${JSON.stringify(revisions)}::jsonb,revision=revision+1 where id=${a.id} and (select deadline from colloquium_rooms where id=${r.id})>clock_timestamp() returning revision`);
     if (!updated.length)
@@ -341,7 +363,7 @@ export async function submitAttempt(session: Session | null, input: unknown) {
     fail(400, 'invalid_request');
   const db = await database();
   await ready(db);
-  await db.transaction(async (tx) => {
+  const week = await db.transaction(async (tx) => {
     const who = await actor(tx, session);
     const rows = await tx.execute(sql`select * from colloquium_attempts where room_id=${parsed.data.roomId} and user_id=${who.userId ?? null} and roster_id=${who.rosterId ?? null} and semester_id=${who.semesterId ?? null} for update`);
     const a = rows[0] as unknown as Attempt | undefined;
@@ -351,7 +373,7 @@ export async function submitAttempt(session: Session | null, input: unknown) {
     if (r.semester_id !== await currentSemester(tx) || r.semester_id !== who.semesterId)
       fail(403, 'wrong_semester');
     if (a.submitted_at)
-      return;
+      return r.week_number;
     if (!r.started_at)
       fail(409, 'room_not_started');
     if (a.revision !== parsed.data.revision)
@@ -360,11 +382,12 @@ export async function submitAttempt(session: Session | null, input: unknown) {
       // This transaction already holds this attempt. Finalize only this row;
       // the subsequent state read safely finalizes all others in a fixed order.
       await tx.execute(sql`update colloquium_attempts set score=${scoreAnswers(a.question_order,a.answers,bankFor(r.bank_version))},submitted_at=coalesce(submitted_at,${r.deadline}) where id=${a.id}`);
-      return;
+      return r.week_number;
     }
     await tx.execute(sql`update colloquium_attempts set submitted_at=clock_timestamp() where id=${a.id}`);
+    return r.week_number;
   });
-  return studentState(session, { roomId: parsed.data.roomId });
+  return studentState(session, { roomId: parsed.data.roomId, weekNumber: week });
 }
 
 // Reuse the existing membership and publication gate; join by roster ID, never by name.
@@ -372,6 +395,14 @@ export async function progressResults(session: Session | null) {
   await results(session);
   const db = await database();
   const semester = await currentSemester(db);
-  const rows = await db.execute(sql`select a.roster_id,a.week_number,a.score from colloquium_attempts a join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester} and c.deadline<=clock_timestamp() and a.score is not null`);
+  let rosterId: string | undefined;
+  try {
+    await requireStaff(session);
+  } catch {
+    rosterId = (await actor(db, session)).rosterId;
+    if (!rosterId) fail(403, 'registration_required');
+  }
+  const secondTestScope = rosterId ? sql`and (a.week_number=7 or a.roster_id=${rosterId})` : sql``;
+  const rows = await db.execute(sql`select a.roster_id,a.week_number,a.score from colloquium_attempts a join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester} and c.deadline<=clock_timestamp() and a.score is not null ${secondTestScope}`);
   return rows.map(row => ({rosterId:String(row.roster_id),week:Number(row.week_number),score:Number(row.score),maxScore:10}));
 }

@@ -1,15 +1,24 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { ColloquiumQuestion } from './types';
-export interface BankQuestion {
+interface QuestionFields {
   id: string;
   prompt: string;
   source: string;
-  correctOptionId: string;
   options: {
     id: string;
     text: string;
   }[];
 }
+export type BankQuestion = QuestionFields & (
+  | { correctOptionId: string; acceptedAnswers?: never }
+  | { acceptedAnswers: string[]; correctOptionId?: never }
+);
+
+function normalizeShortAnswer(value: string): string {
+  return value.normalize('NFKD').replace(/\p{M}/gu, '')
+    .toLowerCase().trim().replace(/[.!?]+$/u, '').replace(/\s+/gu, ' ');
+}
+
 export interface QuestionOrder {
   id: string;
   options: {
@@ -34,5 +43,17 @@ export function publicQuestions(order: QuestionOrder[], bank: BankQuestion[]): C
   });
 }
 export function scoreAnswers(order: QuestionOrder[], answers: Record<string, string | null>, bank: BankQuestion[]): number {
-  return order.reduce((sum, q) => sum + Number(q.options.find(o => o.id === answers[q.id])?.semanticId === bank.find(x => x.id === q.id)?.correctOptionId), 0);
+  return order.reduce((sum, q) => {
+    const source = bank.find(question => question.id === q.id);
+    const answer = answers[q.id];
+    if (!source || !answer) return sum;
+    if (source.acceptedAnswers) {
+      return sum + Number(source.acceptedAnswers.some(value =>
+        normalizeShortAnswer(value) === normalizeShortAnswer(answer)
+      ));
+    }
+    return sum + Number(q.options.some(option =>
+      option.id === answer && option.semanticId === source.correctOptionId
+    ));
+  }, 0);
 }

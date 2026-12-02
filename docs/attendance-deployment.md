@@ -41,13 +41,13 @@ Në një instalim të ri, profesori hyn fillimisht me llogarinë GitHub që për
 
 ## Kolokviumet Mobile 2026/2027
 
-Kolokviumi I jep 10 pikë në javën 7; Kolokviumi II jep 10 pikë në javën 14 dhe mbetet vetëm i njoftuar. Vijueshmëria 10, ushtrimet 30 dhe projekti 40 pikë mbeten të pandryshuara.
+Kolokviumi I jep 10 pikë në javën 7. Kolokviumi II jep 10 pikë në javën 14 dhe ka 6 pyetje me alternativa dhe 4 me përgjigje të shkurtra deri në 120 karaktere. Të dy zgjasin 10 minuta.
 
-Për Kolokviumin I, Production kërkon `COLLOQUIUM_BANK_KEY`: sekret vetëm në server, me saktësisht 64 karaktere heksadecimale që përputhen me bankën e enkriptuar dhe versionin e ngrirë të saj. Në repository-n publik ruhet vetëm ciphertext AES-GCM; pyetjet dhe përgjigjet reale në tekst të hapur dhe çelësi real nuk commit-ohen. Pa konfigurim të vlefshëm, nisja refuzohet qartë. Çelësi i ri i gjeneruar ruhet lokalisht në skedar të injoruar dhe konfigurohet në Vercel përmes stdin; mos eksporto ose printo sekrete ekzistuese. `COLLOQUIUM_BANK_KEY` mbetet opsional për përdorimin e zakonshëm të vijueshmërisë.
+Kolokviumi I kërkon `COLLOQUIUM_BANK_KEY` dhe Kolokviumi II kërkon `COLLOQUIUM_02_BANK_KEY`. Secili çelës ka 64 karaktere heksadecimale dhe përputhet me bankën përkatëse të enkriptuar me AES-256-GCM. Ruaji çelësat vetëm në server dhe në kopjet e sigurta të stafit. Konfiguroji në Vercel përmes stdin. Në Git ruhet vetëm banka e enkriptuar. Sistemi refuzon hapjen e provimit nëse banka e tij nuk mund të lexohet.
 
-Profesori hyn në `/staff/colloquium`, përgatit skemën me veprimin vetëm për staf dhe hap regjistrimin veçmas për G1/G2. Skanimi i QR-së ose lidhja direkte në `/colloquium` hap pritjen; hapja e regjistrimit nuk nis kohën. Vetëm **Start** nis afatin e përbashkët 600-sekondësh të grupit. Gjatë verifikimit të prodhimit mund të kontrollohet paneli ose regjistrimi; mos nis provim dhe mos krijo studentë apo tentativa sintetike në prodhim.
+Profesori hap `/staff/colloquium` për Kolokviumin I ose `/staff/colloquium?test=2` për Kolokviumin II. Për Kolokviumin II, hapja e pritjes për herë të parë përgatit edhe skemën. Ankora e QR-së identifikon grupin dhe lidhja `?test=2` zgjedh provimin. Profesori hap pritjen veçmas për G1 dhe G2. Butoni **Fillo** nis afatin e përbashkët të grupit dhe ua shfaq pyetjet studentëve. Për prova me profile sintetike përdor mjedisin lokal me databazë prove.
 
-Studenti hyn me profilin e ruajtur ose regjistrohet aty me emër, mbiemër, indeks dhe email fakulteti ose privat. Nuk kërkohen GitHub, fjalëkalim, OTP, QR e vijueshmërisë apo prani e mëparshme. Një student ka një tentim të vlerësuar për kolokvium, edhe nëse ndërron grup. Hyrja gjatë testit jep vetëm kohën e mbetur; përgjigjet ruhen në server dhe rifreskimi nuk rinis kohën. Pas afatit, rezultatet në sistem shfaqin emrat sipas alfabetit, grupin dhe pikët nga 10, pa email apo indeks. Historiku i vijueshmërisë dhe pikët e tjera ruajnë privatësinë ekzistuese.
+Studenti hyn me profilin e ruajtur ose regjistrohet aty me emër, mbiemër, indeks dhe email fakulteti ose privat. Një student ka një tentim të vlerësuar për secilin kolokvium, edhe nëse ndërron grup. Hyrja gjatë testit jep vetëm kohën e mbetur. Serveri ruan përgjigjet dhe rifreskimi vazhdon me të njëjtin afat. Kolokviumi II vlerëson përgjigjet e shkurtra me variantet e pranuara në bankën e provimit. Pas afatit, studenti sheh pikët e veta të Kolokviumit II dhe profesori sheh rezultatet e grupeve.
 
 ## Përgatitja e semestrit
 

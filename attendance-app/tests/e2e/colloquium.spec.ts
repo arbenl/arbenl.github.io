@@ -8,7 +8,7 @@ async function noOverflow(page: Page) { expect(await page.evaluate(() => documen
 async function register(page: Page, link: string, firstName: string, lastName: string, id: string, screenshot?: string) {
  await page.goto(link);
  await expect(page.getByRole('form', { name: 'Hyr në kolokvium' })).toBeVisible();
- await expect(page).toHaveURL(/\/colloquium$/);
+ await expect(page).toHaveURL(url => url.pathname === '/colloquium' && url.search === new URL(link).search && !url.hash);
  if (screenshot) await page.screenshot({ path: screenshot, fullPage: true });
  await page.getByLabel('Emri', { exact: true }).fill(firstName);
  await page.getByLabel('Mbiemri', { exact: true }).fill(lastName);
@@ -150,4 +150,38 @@ test('professor entry routes to group controls while anonymous entry remains ava
   await expect(entry.locator('main').getByRole('alert')).toHaveCount(0);
   await expect(entry.locator('main').getByRole('status')).toHaveCount(0);
  } finally { await anonymous.close(); }
+});
+
+test('Colloquium II accepts short text on a phone and retains it through reload and submit', async ({ browser, page: professor }) => {
+ await setup(professor);
+ await professor.goto('/staff/colloquium?test=2');
+ await professor.getByRole('button', { name: 'Hap pritjen për G1' }).click();
+ const link = await professor.getByLabel('Lidhja për studentët').inputValue();
+ expect(link).toContain('/colloquium?test=2#room=');
+ const context = await browser.newContext({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
+ const student = await context.newPage();
+ try {
+   await register(student, link, 'Test', 'Tjetër', 'quiz-two');
+   await expect(student.getByRole('textbox', { name: 'Përgjigjja e shkurtër' })).toHaveCount(0);
+   await professor.getByRole('button', { name: 'Fillo G1 · 10 minuta' }).click();
+   await expect(student.getByRole('radio')).toHaveCount(18);
+   const fields = student.getByRole('textbox', { name: 'Përgjigjja e shkurtër' });
+   await expect(fields).toHaveCount(4);
+   await expect(fields.first()).toHaveAttribute('maxlength', '120');
+   await fields.first().fill('PROVE.');
+   await expect(student.getByText('Të gjitha përgjigjet u ruajtën')).toBeVisible();
+   await student.reload();
+   await expect(fields.first()).toHaveValue('PROVE.');
+   await noOverflow(student);
+   await fields.nth(1).fill('provë');
+   await student.getByRole('button', { name: 'Dorëzo para përfundimit' }).click();
+   await student.getByRole('button', { name: 'Po, dorëzo përgjigjet' }).click();
+   await expect(student.getByRole('heading', { name: 'Përgjigjet u dorëzuan' })).toBeVisible();
+   const submitted = (await api(student, '/api/colloquium/state', { weekNumber: 14 })).body;
+   expect(submitted.attempt.answers['testonly-8']).toBe('provë');
+   expect(submitted.results).toEqual([]);
+   await sql`update colloquium_rooms set started_at=now()-interval '601 seconds', deadline=now()-interval '1 second' where week_number=14`;
+   await expect(student.getByRole('cell', { name: '2/10' })).toBeVisible();
+   await expect(student.getByRole('heading', { name: 'Kolokviumi II', exact: true })).toBeVisible();
+ } finally { await context.close(); }
 });
