@@ -25,6 +25,13 @@ it('grades real shuffled choices without leaking the key and accepts post-deadli
  expect(gradePreview('staff-one', run.proof, answers, new Date(now.getTime() + 601000))).toEqual({ private: true, studentId: 'GABIM', score: 10, maxScore: 10 });
  expect(gradePreview('staff-one', run.proof, {}, now).score).toBe(0);
 });
+it('asks the professor to restart a private preview after the question bank is revised', () => {
+ const run = startPreview('staff-one', 'PROVE-001', now);
+ vi.mocked(getQuestionBank).mockReturnValue(fixture.bank.map(q => ({ ...q, id: `revised-${q.id}` })));
+ expect(() => gradePreview('staff-one', run.proof, {}, now)).toThrow('preview_questions_changed');
+ const restarted = startPreview('staff-one', 'PROVE-001', now);
+ expect(gradePreview('staff-one', restarted.proof, {}, now).score).toBe(0);
+});
 it('uses Test II bank for the private run and grades short answers with the official rules', async () => {
  const secondBank = [
   ...fixture.bank.slice(0, 6),

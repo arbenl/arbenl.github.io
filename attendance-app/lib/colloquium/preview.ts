@@ -68,6 +68,10 @@ export function gradePreview(staffUserId: string, proof: unknown, answers: unkno
   } catch { invalidProof(); }
   if (payload.staffUserId !== staffUserId || payload.startedAt > now.getTime() || now.getTime() - payload.startedAt > ttl || payload.deadline !== payload.startedAt + duration) invalidProof();
   if (!answers || typeof answers !== 'object' || Array.isArray(answers) || Object.keys(answers).length > 10) throw new PreviewError(400, 'invalid_preview_answers');
+  const questions = bank(payload.bankVersion);
+  if (payload.order.some(entry => !questions.some(question => question.id === entry.id))) {
+    throw new PreviewError(409, 'preview_questions_changed');
+  }
   const mapped: Record<string, string | null> = {};
   for (const [questionId, answer] of Object.entries(answers)) {
     const question = payload.order.find(q => q.publicId === questionId);
@@ -80,5 +84,5 @@ export function gradePreview(staffUserId: string, proof: unknown, answers: unkno
     }
     mapped[question.id] = answer;
   }
-  return { private: true, studentId: payload.studentId, score: scoreAnswers(payload.order, mapped, bank(payload.bankVersion)), maxScore: 10 };
+  return { private: true, studentId: payload.studentId, score: scoreAnswers(payload.order, mapped, questions), maxScore: 10 };
 }

@@ -14,6 +14,7 @@ const messages: Record<string, string> = {
   stale_answer: 'Ka ndryshime nga një faqe tjetër. Provo ruajtjen përsëri.',
   stale_attempt: 'Ka përgjigje më të reja. Kontrollo dhe provo dorëzimin përsëri.',
   question_bank_unavailable: 'Pyetjet nuk janë gati. Kontrolloni konfigurimin para fillimit.',
+  preview_questions_changed: 'Pyetjet janë përditësuar. Kliko Rifillo provën për të marrë versionin e ri.',
   rate_limited: 'Prit pak dhe provo përsëri.',
   course_unavailable: 'Lënda nuk është hapur ende. Kontakto profesorin.',
 };
