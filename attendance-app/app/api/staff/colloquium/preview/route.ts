@@ -7,7 +7,7 @@ import { gradePreview, PreviewError, startPreview } from '../../../../../lib/col
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 const inputSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('start'), studentId: z.unknown() }).strict(),
+  z.object({ action: z.literal('start'), studentId: z.unknown(), weekNumber: z.union([z.literal(7), z.literal(12)]).default(7) }).strict(),
   z.object({ action: z.literal('grade'), proof: z.unknown(), answers: z.unknown() }).strict(),
 ]);
 async function readInput(request: Request) {
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
     const parsed = inputSchema.safeParse(await readInput(request));
     if (!parsed.success) throw new PreviewError(400, 'invalid_request');
     const input = parsed.data;
-    const response = input.action === 'start' ? startPreview(staff.userId, input.studentId) : gradePreview(staff.userId, input.proof, input.answers);
+    const response = input.action === 'start' ? startPreview(staff.userId, input.studentId, new Date(), input.weekNumber) : gradePreview(staff.userId, input.proof, input.answers);
     return Response.json(response, { headers });
   } catch (error) {
     const status = error instanceof PreviewError || error instanceof ColloquiumError || error instanceof AuthorizationError ? error.status : error instanceof SyntaxError ? 400 : 500;

@@ -1,19 +1,22 @@
 import { createCipheriv, createDecipheriv, createHmac, randomBytes, randomInt, randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { MAX_COLLOQUIUM_ANSWER } from './assessment';
 import { getQuestionBank } from './bank';
 import { publicQuestions, scoreAnswers, shuffleQuestions } from './core';
-import type { ColloquiumPreviewResult, ColloquiumPreviewRun } from './types';
+import type { ColloquiumPreviewResult, ColloquiumPreviewRun, ColloquiumWeek } from './types';
 
 const namespace = 'colloquium-private-preview:v1';
-const bankVersion = 'mobile-01-v1';
+const bankVersionSchema = z.enum(['mobile-01-v1', 'mobile-02-v1']);
 const duration = 600000;
 const ttl = 3600000;
 const labelSchema = z.string().trim().min(1).max(100);
+const optionOrderSchema = z.array(z.object({ id: z.uuid(), semanticId: z.string() }).strict())
+  .refine(options => options.length === 0 || options.length === 3);
 const proofSchema = z.object({
-  purpose: z.literal(namespace), version: z.literal(1), bankVersion: z.literal(bankVersion),
+  purpose: z.literal(namespace), version: z.literal(1), bankVersion: bankVersionSchema,
   staffUserId: z.string().min(1), studentId: labelSchema,
   startedAt: z.number().int().nonnegative(), deadline: z.number().int().nonnegative(),
-  order: z.array(z.object({ id: z.string(), publicId: z.uuid(), options: z.array(z.object({ id: z.uuid(), semanticId: z.string() }).strict()).length(3) }).strict()).length(10),
+  order: z.array(z.object({ id: z.string(), publicId: z.uuid(), options: optionOrderSchema }).strict()).length(10),
 }).strict();
 export class PreviewError extends Error {
   constructor(readonly status: number, readonly code: string) { super(code); }
@@ -23,19 +26,23 @@ function key() {
   if (!secret) throw new PreviewError(503, 'preview_unavailable');
   return createHmac('sha256', secret).update(namespace).digest();
 }
-function bank() {
+function bank(bankVersion: z.infer<typeof bankVersionSchema>) {
   try { return getQuestionBank(bankVersion); }
   catch { throw new PreviewError(503, 'question_bank_unavailable'); }
 }
 function invalidProof(): never { throw new PreviewError(400, 'invalid_preview_proof'); }
-export function startPreview(staffUserId: string, studentId: unknown, now = new Date()): ColloquiumPreviewRun {
+export function startPreview(staffUserId: string, studentId: unknown, now = new Date(), week: ColloquiumWeek = 7): ColloquiumPreviewRun {
   const parsed = labelSchema.safeParse(studentId);
   if (!parsed.success) throw new PreviewError(400, 'invalid_preview_index');
   const encryptionKey = key();
-  const questions = bank();
+  const bankVersion = week === 12 ? 'mobile-02-v1' : 'mobile-01-v1';
+  const questions = bank(bankVersion);
   const order = shuffleQuestions(questions).map(q => ({ ...q, publicId: randomUUID() }));
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1); [order[i], order[j]] = [order[j], order[i]];
+  // Keep Test II in the same order and format the student sees.
+  if (week === 7) {
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = randomInt(i + 1); [order[i], order[j]] = [order[j], order[i]];
+    }
   }
   const startedAt = now.getTime();
   const deadline = startedAt + duration;
@@ -62,10 +69,16 @@ export function gradePreview(staffUserId: string, proof: unknown, answers: unkno
   if (payload.staffUserId !== staffUserId || payload.startedAt > now.getTime() || now.getTime() - payload.startedAt > ttl || payload.deadline !== payload.startedAt + duration) invalidProof();
   if (!answers || typeof answers !== 'object' || Array.isArray(answers) || Object.keys(answers).length > 10) throw new PreviewError(400, 'invalid_preview_answers');
   const mapped: Record<string, string | null> = {};
-  for (const [questionId, optionId] of Object.entries(answers)) {
+  for (const [questionId, answer] of Object.entries(answers)) {
     const question = payload.order.find(q => q.publicId === questionId);
-    if (!question || (optionId !== null && (typeof optionId !== 'string' || !question.options.some(o => o.id === optionId)))) throw new PreviewError(400, 'invalid_preview_answers');
-    mapped[question.id] = optionId;
+    if (!question || (answer !== null && typeof answer !== 'string')) throw new PreviewError(400, 'invalid_preview_answers');
+    if (typeof answer === 'string') {
+      const valid = question.options.length
+        ? question.options.some(option => option.id === answer)
+        : payload.bankVersion === 'mobile-02-v1' && answer.length <= MAX_COLLOQUIUM_ANSWER;
+      if (!valid) throw new PreviewError(400, 'invalid_preview_answers');
+    }
+    mapped[question.id] = answer;
   }
-  return { private: true, studentId: payload.studentId, score: scoreAnswers(payload.order, mapped, bank()), maxScore: 10 };
+  return { private: true, studentId: payload.studentId, score: scoreAnswers(payload.order, mapped, bank(payload.bankVersion)), maxScore: 10 };
 }

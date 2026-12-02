@@ -19,6 +19,41 @@ async function officialSnapshot() {
 }
 test.beforeEach(async () => { await sql`truncate users, semesters, request_limits restart identity cascade`; });
 test.afterAll(async () => { await sql.end(); });
+test('Test II private preview works on a phone and leaves every official table unchanged', async ({ page: professor, browser }) => {
+ await professor.setViewportSize({ width: 375, height: 812 });
+ await professor.goto('/');
+ expect((await api(professor, '/api/test/session', { persona: 'professor' })).status).toBe(200);
+ expect((await api(professor, '/api/admin/bootstrap', {})).status).toBe(201);
+ expect((await api(professor, '/api/admin/course-setup', {})).status).toBe(200);
+ expect((await api(professor, '/api/staff/colloquium', { groupName: 'G1' })).status).toBe(200);
+
+ const otherContext = await browser.newContext();
+ try {
+  const other = await otherContext.newPage();
+  await other.goto('/staff/colloquium/preview?test=2');
+  const start = { action: 'start', studentId: 'PROVE-001', weekNumber: 12 };
+  expect((await api(other, endpoint, start)).status).toBe(401);
+  expect((await api(other, '/api/test/session', { persona: 'studentOne' })).status).toBe(200);
+  expect((await api(other, endpoint, start)).status).toBe(403);
+  const before = await officialSnapshot();
+
+  await professor.goto('/staff/colloquium?test=2');
+  await professor.getByRole('link', { name: 'Hap provën private · pa ndikim në G1/G2' }).click();
+  await expect(professor).toHaveURL(/\/staff\/colloquium\/preview\?test=2$/);
+  await professor.getByRole('button', { name: 'Fillo provën private' }).click();
+  await expect(professor.getByRole('radio')).toHaveCount(18);
+  const fields = professor.getByRole('textbox', { name: 'Përgjigjja e shkurtër' });
+  await expect(fields).toHaveCount(4);
+  expect(await professor.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await fields.first().fill('PROVE.');
+  await professor.getByRole('button', { name: 'Përfundo provën' }).click();
+  await expect(professor.getByRole('heading', { name: 'Rezultati privat' })).toBeVisible();
+  await expect(professor.getByText('1/10')).toBeVisible();
+  await professor.getByRole('button', { name: 'Rifillo provën' }).click();
+  await expect(fields.first()).toHaveValue('');
+  expect(await officialSnapshot()).toEqual(before);
+ } finally { await otherContext.close(); }
+});
 test('private mobile professor trial accepts GABIM, grades and restarts with every official table unchanged', async ({ browser, page: professor }, info) => {
  await professor.setViewportSize({ width: 375, height: 812 });
  await professor.clock.install();

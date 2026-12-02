@@ -49,6 +49,8 @@ Profesori hap `/staff/colloquium` për Kolokviumin I ose `/staff/colloquium?test
 
 Studenti hyn me profilin e ruajtur ose regjistrohet aty me emër, mbiemër, indeks dhe email fakulteti ose privat. Një student ka një tentim të vlerësuar për secilin kolokvium, edhe nëse ndërron grup. Hyrja gjatë testit jep vetëm kohën e mbetur. Serveri ruan përgjigjet dhe rifreskimi vazhdon me të njëjtin afat. Kolokviumi II vlerëson përgjigjet e shkurtra me variantet e pranuara në bankën e provimit. Pas afatit, studenti sheh pikët e veta të Kolokviumit II dhe profesori sheh rezultatet e grupeve.
 
+Për një provë private të Kolokviumit II, profesori hap `/staff/colloquium/preview?test=2`. Prova përdor bankën e njëjtë dhe tregon pikët vetëm në ekranin e provës. Sesionet, tentimet dhe pikët zyrtare ruhen vetëm gjatë testit për grupet.
+
 ## Përgatitja e semestrit
 
 Kur profesori hap `/staff`, sistemi sinkronizon automatikisht semestrin **Programimi për Pajisje Mobile · Semestri Dimëror 2026/27** dhe orët e të dy grupeve sipas kalendarit te `attendance-app/lib/attendance/current-course.ts`. Java 1 ka vetëm ligjëratë. Nga java 3 ligjëratat ndahen në G1 (16:30) dhe G2 (17:15); ushtrimet mbahen në G1 (14:45) dhe G2 (18:15). Sinkronizimi është idempotent: hapja e përsëritur e panelit nuk krijon dublikatë. Semestrat e arkivuar me prefiksin e rezervuar `[PILOT SYNTHETIC]` pastrohen nga databaza gjatë këtij sinkronizimi.

@@ -25,6 +25,28 @@ it('grades real shuffled choices without leaking the key and accepts post-deadli
  expect(gradePreview('staff-one', run.proof, answers, new Date(now.getTime() + 601000))).toEqual({ private: true, studentId: 'GABIM', score: 10, maxScore: 10 });
  expect(gradePreview('staff-one', run.proof, {}, now).score).toBe(0);
 });
+it('uses Test II bank for the private run and grades short answers with the official rules', async () => {
+ const secondBank = [
+  ...fixture.bank.slice(0, 6),
+  ...Array.from({ length: 4 }, (_, i) => ({ id: `short-${i}`, prompt: `Synthetic short ${i}`, source: 'synthetic', acceptedAnswers: ['provë'], options: [] })),
+ ];
+ vi.mocked(getQuestionBank).mockImplementation(version => version === 'mobile-02-v1' ? secondBank : fixture.bank);
+ professor();
+ const start = await POST(request({ action: 'start', studentId: 'PROVE-001', weekNumber: 12 }));
+ expect(start.status).toBe(200);
+ const run: ReturnType<typeof startPreview> = await start.json();
+ expect(run.questions.map(question => question.options.length)).toEqual([3, 3, 3, 3, 3, 3, 0, 0, 0, 0]);
+ expect(JSON.stringify(run)).not.toContain('acceptedAnswers');
+ const answers = Object.fromEntries(run.questions.map(question => [question.id, question.options.length
+  ? question.options.find(option => option.text === 'Synthetic correct')!.id
+  : '  PROVE.  ']));
+ const grade = await POST(request({ action: 'grade', proof: run.proof, answers }));
+ expect(await grade.json()).toEqual({ private: true, studentId: 'PROVE-001', score: 10, maxScore: 10 });
+ for (const invalid of [{ [run.questions[6].id]: 'x'.repeat(121) }, { [run.questions[0].id]: 'provë' }]) {
+  expect((await POST(request({ action: 'grade', proof: run.proof, answers: invalid }))).status).toBe(400);
+ }
+ expect((await POST(request({ action: 'start', studentId: 'PROVE-001', weekNumber: 14 }))).status).toBe(400);
+});
 it('rejects tampering, wrong staff, expired proof, and future proof', () => {
  const run = startPreview('staff-one', 'GABIM', now);
  const damaged = Buffer.from(run.proof, 'base64url'); damaged[15] ^= 1;
