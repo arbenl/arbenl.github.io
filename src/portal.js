@@ -116,16 +116,16 @@ const translations = {
     "w11.sub":
       "Web Push API, çelësat VAPID dhe njoftimet e personalizuara në ekran të mbyllur.",
     "w12.badge": "Javë 12",
-    "w12.title": "Siguria Mobile, Validimi me Zod & Mbrojtja e të Dhënave",
+    "w12.title": "Kolokviumi II dhe siguria mobile",
     "w12.sub":
-      "OWASP Mobile Top 10, validimi i rreptë i të dhënave dhe auditimi i policave RLS.",
+      "Kolokviumi II zhvillohet më 3 dhjetor 2026. Tema e javës është validimi dhe siguria mobile.",
     "w13.badge": "Javë 13",
     "w13.title": "Optimizimi i Performancës & Lighthouse Audit (90+)",
     "w13.sub":
       "Core Web Vitals (LCP, INP, CLS), kompresimi i imazheve dhe shpejtësia ekstreme.",
     "w14.badge": "Javë 14",
-    "w14.title": "Kolokviumi II, testimi dhe CI/CD",
-    "w14.sub": "10 pikë · Java 14. Organizimi njoftohet para zhvillimit; testimi dhe përgatitja e demo-s vazhdojnë.",
+    "w14.title": "Testimi dhe CI/CD",
+    "w14.sub": "Testimi i rrjedhës kryesore dhe përgatitja e versionit për demonstrim.",
     "w15.badge": "Javë 15",
     "w15.title": "Demo Day & Mbrojtja e Projekteve (The Founder's Showcase)",
     "w15.sub":
@@ -149,8 +149,8 @@ const translations = {
       "Aplikacion Next.js/PWA për një biznes real shërbimesh, i përdorshëm në telefon, i testuar dhe i publikuar.",
     "rubric.r3Title": "Kolokviumi I · Java 7",
     "rubric.r3Desc": "10 pyetje nga javët 1–6; 3 alternativa dhe vetëm një përgjigje e saktë. E saktë = 1 pikë; e gabuar ose bosh = 0.",
-    "rubric.r4Title": "Kolokviumi II · Java 14",
-    "rubric.r4Desc": "10 pikë. Përmbajtja dhe organizimi njoftohen para zhvillimit. Demonstrimi dhe mbrojtja mbeten pjesë mësimore të projektit.",
+    "rubric.r4Title": "Kolokviumi II · Java 12",
+    "rubric.r4Desc": "3 dhjetor 2026 · 10 pikë · 10 minuta. Gjashtë pyetje me alternativa dhe katër me përgjigje të shkurtra në telefon.",
     "rubric.rules": "Profesori hap regjistrimin dhe nis 10 minutat veçmas për G1/G2. Një tentim për student; hyrja më vonë ka kohën e mbetur. Përgjigjet ruhen dhe rifreskimi nuk rinis kohën. Rezultatet shfaqin emrin, grupin dhe pikët pas afatit, pa email apo indeks. Hyrja nuk kërkon GitHub ose vijueshmëri të mëparshme.",
 
     "autograding.title":
@@ -327,16 +327,16 @@ const translations = {
     "w11.sub":
       "Web Push API, VAPID keys, and custom lock-screen notifications.",
     "w12.badge": "Week 12",
-    "w12.title": "Mobile Security, Zod Validation & Data Protection",
+    "w12.title": "Colloquium II and mobile security",
     "w12.sub":
-      "OWASP Mobile Top 10, strict schema validation, and RLS policy audit.",
+      "Colloquium II takes place on 3 December 2026. This week covers validation and mobile security.",
     "w13.badge": "Week 13",
     "w13.title": "Performance Optimization & Lighthouse Audit (90+)",
     "w13.sub":
       "Core Web Vitals (LCP, INP, CLS), image compression, and extreme speed.",
     "w14.badge": "Week 14",
-    "w14.title": "Colloquium II, testing and CI/CD",
-    "w14.sub": "10 points · Week 14. Details will be announced before the assessment; testing and demo preparation continue.",
+    "w14.title": "Testing and CI/CD",
+    "w14.sub": "Test the main flow and prepare the release for the demo.",
     "w15.badge": "Week 15",
     "w15.title": "Demo Day & Project Defense (The Founder's Showcase)",
     "w15.sub":
@@ -360,8 +360,8 @@ const translations = {
       "A tested, published Next.js/PWA application for a real service business, usable on a phone.",
     "rubric.r3Title": "Colloquium I · Week 7",
     "rubric.r3Desc": "10 questions from weeks 1–6; 3 choices and exactly one correct answer. Correct = 1 point; wrong or blank = 0.",
-    "rubric.r4Title": "Colloquium II · Week 14",
-    "rubric.r4Desc": "10 points. Content and details will be announced before the assessment. Demo and defense remain project learning activities.",
+    "rubric.r4Title": "Colloquium II · Week 12",
+    "rubric.r4Desc": "3 December 2026 · 10 points · 10 minutes. Six multiple-choice questions and four short answers typed on a phone.",
     "rubric.rules": "The professor opens registration and starts 10 minutes separately for G1/G2. One attempt per student; late joins get remaining time. Answers save and refresh does not restart time. Names, groups and scores appear after the deadline, without email or student index. Entry requires no GitHub or previous attendance.",
 
     "autograding.title":

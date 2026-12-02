@@ -21,7 +21,7 @@ function roomEntry(storageKey: string): Entry | null {
   } catch { return null; }
 }
 export function ColloquiumStudent({ week = 7 }: { week?: ColloquiumWeek }) {
-  const storageKey = week === 14 ? 'colloquium-room-2' : 'colloquium-room';
+  const storageKey = week === 12 ? 'colloquium-room-2' : 'colloquium-room';
   const [state, setState] = useState<ColloquiumState | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pollMessage, setPollMessage] = useState<string | null>(null);
@@ -44,7 +44,7 @@ export function ColloquiumStudent({ week = 7 }: { week?: ColloquiumWeek }) {
     setState(next);
   }, []);
   const refresh = useCallback(async (join = true) => {
-    const assessment = week === 14 ? { weekNumber: week } : {};
+    const assessment = week === 12 ? { weekNumber: week } : {};
     let next = await quizApi<ColloquiumState>('/api/colloquium/state', { ...entry.current, ...assessment });
     if (join && entry.current && next.registered && !next.attempt && next.room?.state !== 'finished') {
       try { next = await quizApi<ColloquiumState>('/api/colloquium/join', entry.current); }
@@ -127,10 +127,10 @@ export function ColloquiumStudent({ week = 7 }: { week?: ColloquiumWeek }) {
       <p className="form-guidance">Profili mbahet mend në këtë shfletues për hyrjen tjetër.</p><button className="cq-primary" disabled={busy}>{busy ? 'Duke hyrë…' : 'Hyr në grup'}</button></form></section>}
     {state?.attempt && room?.state === 'lobby' && <section className="cq-panel cq-wait"><span className="cq-badge">Grupi {room.groupName} · Je regjistruar</span><h2>Je në pritje të profesorit</h2><p>Mbaje këtë faqe hapur. Pyetjet shfaqen automatikisht kur profesori fillon kolokviumin.</p><p>Koha është e përbashkët: 10 minuta për të gjithë grupin.</p><span className="cq-pulse" aria-hidden="true" /></section>}
     {live && <><div className="cq-quizbar"><div><strong>Grupi {room.groupName}</strong><span>{answered}/10 të përgjigjura</span></div>{room.deadline && <Timer deadline={room.deadline} offset={offset} />}<p role="status">{saveStatus === 'error' ? 'Ruajtja dështoi. Përgjigjet e tua mbeten në këtë faqe.' : saveStatus === 'saving' ? 'Duke ruajtur…' : 'Të gjitha përgjigjet u ruajtën'}</p>{saveStatus === 'error' && <button onClick={() => { void queue.current?.retry().catch(() => {}); }}>Provo ruajtjen përsëri</button>}</div>
-      <p className="cq-guidance">{week === 14 ? 'Në 6 pyetjet e para zgjidh një alternativë. Në 4 të fundit shkruaj një term, një numër ose disa fjalë.' : 'Zgjidh një përgjigje për çdo pyetje.'} E saktë = 1 pikë. E pasaktë ose bosh = 0. Përgjigjet ruhen automatikisht.</p>
+      <p className="cq-guidance">{week === 12 ? 'Në 6 pyetjet e para zgjidh një alternativë. Në 4 të fundit shkruaj një term, një numër ose disa fjalë.' : 'Zgjidh një përgjigje për çdo pyetje.'} E saktë = 1 pikë. E pasaktë ose bosh = 0. Përgjigjet ruhen automatikisht.</p>
       {state.questions.map((question, index) => <fieldset className="cq-question" key={question.id} disabled={busy}><legend><span>Pyetja {index + 1} / 10</span>{question.prompt}</legend>{question.options.length === 0 && <div className="cq-short-answer"><label htmlFor={`cq-answer-${question.id}`}>Përgjigjja e shkurtër</label><textarea id={`cq-answer-${question.id}`} rows={2} maxLength={MAX_COLLOQUIUM_ANSWER} autoComplete="off" autoCapitalize="off" spellCheck={false} value={queueView.answers[question.id] ?? ''} onChange={event => queue.current?.choose(question.id, event.target.value, 500)} /></div>}{question.options.map((option, optionIndex) => <label className={`cq-option${queueView.answers[question.id] === option.id ? ' cq-selected' : ''}`} key={option.id}><input type="radio" name={question.id} value={option.id} checked={queueView.answers[question.id] === option.id} onChange={() => queue.current?.choose(question.id, option.id)} /><span><strong>{['A', 'B', 'C'][optionIndex]}.</strong> {option.text}</span></label>)}</fieldset>)}
       <section className="cq-panel"><h2>Përfundo kolokviumin</h2><p>Në fund të kohës dorëzohen automatikisht përgjigjet e ruajtura.</p>{confirming ? <div role="group" aria-label="Konfirmo dorëzimin"><p><strong>Dëshiron të dorëzosh tani?</strong> Ke {answered}/10 përgjigje. Pas dorëzimit nuk mund t’i ndryshosh.</p><button className="cq-primary" disabled={busy} onClick={() => { void submit(); }}>{busy ? 'Duke dorëzuar…' : 'Po, dorëzo përgjigjet'}</button><button disabled={busy} onClick={() => setConfirming(false)}>Vazhdo punën</button></div> : <button onClick={() => setConfirming(true)}>Dorëzo para përfundimit</button>}</section></>}
     {state?.attempt?.submitted && room?.state !== 'finished' && <section className="cq-panel"><h2>Përgjigjet u dorëzuan</h2><p>Rezultati shfaqet këtu kur përfundon koha e grupit. Mund ta rihapësh këtë faqe.</p>{room?.deadline && <Timer deadline={room.deadline} offset={offset} />}</section>}
     {state && !room && <section className="cq-panel"><h2>Hyr nga lidhja e grupit</h2><p>Skano QR-në ose hap lidhjen që ndan profesori. Nëse ke hyrë më parë, përdor të njëjtin shfletues.</p>{state.rooms.filter(item => item.state !== 'finished').map(item => <p key={item.id}>Grupi {item.groupName} · {item.state === 'lobby' ? 'Në pritje' : 'Në zhvillim'}</p>)}</section>}
-    {state && !live && <Results results={state.results} week={week} />}<footer className="cq-footer"><a href="https://arbenl.github.io/lendet/2026-2027/mobile/">Materialet e lëndës</a><p>{week === 7 ? 'Kolokviumi II · Java 14 · 10 pikë' : 'Materiali i vlerësuar · Javët 7–11'}</p></footer></main>;
+    {state && !live && <Results results={state.results} week={week} />}<footer className="cq-footer"><a href="https://arbenl.github.io/lendet/2026-2027/mobile/">Materialet e lëndës</a><p>{week === 7 ? 'Kolokviumi II · 3 dhjetor 2026 · 10 pikë' : 'Materiali i vlerësuar · Javët 7–11'}</p></footer></main>;
 }

@@ -1,4 +1,4 @@
-export type ColloquiumWeek = 7 | 14;
+export type ColloquiumWeek = 7 | 12;
 export type ColloquiumGroup = 'G1' | 'G2';
 export interface ColloquiumQuestion {
   id: string;

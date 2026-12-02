@@ -107,7 +107,7 @@
     },
     {
       "week": 12,
-      "title": "Validimi dhe siguria mobile",
+      "title": "Kolokviumi II, validimi dhe siguria mobile",
       "lab": "RideShare: validimi i kërkesës dhe parandalimi i rezervimit të dyfishtë",
       "graded": true,
       "date": "2026-12-03",
@@ -125,7 +125,7 @@
     },
     {
       "week": 14,
-      "title": "Kolokviumi II, testimi dhe CI/CD",
+      "title": "Testimi dhe CI/CD",
       "lab": "RideShare: publikimi dhe kontrolli përfundimtar",
       "graded": true,
       "date": "2026-12-17",
@@ -179,7 +179,7 @@
         "id": "colloquium2",
         "title": "Kolokviumi II",
         "points": 10,
-        "week": 14
+        "week": 12
       }
     ]
   }

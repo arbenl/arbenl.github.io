@@ -128,13 +128,13 @@ export async function staffState(session: Session | null, week: ColloquiumWeek =
 }
 export async function openLobby(session: Session | null, input: unknown) {
   const owner = await requireStaff(session);
-  const parsed = z.object({ groupName: z.enum(['G1', 'G2']), weekNumber: z.union([z.literal(7), z.literal(14)]).default(7) }).safeParse(input);
+  const parsed = z.object({ groupName: z.enum(['G1', 'G2']), weekNumber: z.union([z.literal(7), z.literal(12)]).default(7) }).safeParse(input);
   if (!parsed.success)
     fail(400, 'invalid_request');
   const db = await database();
   const week = parsed.data.weekNumber;
   await db.transaction(async (tx) => {
-    if (week === 14) {
+    if (week === 12) {
       bankFor('mobile-02-v1');
       await ensureColloquiumTwoSchema(tx);
     } else {
@@ -142,7 +142,7 @@ export async function openLobby(session: Session | null, input: unknown) {
     }
     const semester = await currentSemester(tx);
     const id = randomUUID();
-    const version = week === 14 ? 'mobile-02-v1' : 'mobile-01-v1';
+    const version = week === 12 ? 'mobile-02-v1' : 'mobile-01-v1';
     await tx.execute(sql`insert into colloquium_rooms(id,semester_id,week_number,group_name,bank_version,token_hash,created_by) values (${id},${semester},${week},${parsed.data.groupName},${version},${hash(roomToken(id))},${owner.userId}) on conflict(semester_id,week_number,group_name) do nothing`);
   });
   return staffState(session, week);
@@ -275,12 +275,12 @@ export async function results(session: Session | null, week: ColloquiumWeek = 7)
     semester = await currentSemester(db);
     if (who.semesterId !== semester)
       fail(403, 'wrong_semester');
-    if (week === 14) ownRosterId = who.rosterId;
+    if (week === 12) ownRosterId = who.rosterId;
   }
   return db.transaction(tx => studentResults(tx, semester, week, ownRosterId));
 }
 export async function studentState(session: Session | null, input: unknown = {}): Promise<ColloquiumState> {
-  const parsed = z.object({ roomId: z.uuid().optional(), token: z.string().max(256).optional(), weekNumber: z.union([z.literal(7), z.literal(14)]).default(7) }).safeParse(input);
+  const parsed = z.object({ roomId: z.uuid().optional(), token: z.string().max(256).optional(), weekNumber: z.union([z.literal(7), z.literal(12)]).default(7) }).safeParse(input);
   if (!parsed.success)
     fail(400, 'invalid_request');
   const db = await database();
@@ -311,7 +311,7 @@ export async function studentState(session: Session | null, input: unknown = {})
       await validToken(tx, r, parsed.data.token);
     // All group finalization uses one deterministic lock order. Do not finalize
     // the participant's room first: concurrent G1/G2 reads could deadlock.
-    const publishedResults = registered ? await studentResults(tx, semester, week, week === 14 ? who?.rosterId : undefined) : [];
+    const publishedResults = registered ? await studentResults(tx, semester, week, week === 12 ? who?.rosterId : undefined) : [];
     const view = r ? roomView(r, now) : null;
     return { serverTime: iso(now), room: view, authenticated: !!who, registered, rooms: registered ? allRooms.map(row => roomView(row as unknown as Room, now)) : [], attempt: own ? { id: own.id, submitted: !!own.submitted_at || view?.state === 'finished', answers: own.answers, revisions: own.revisions, revision: own.revision } : null, questions: own && view?.state === 'live' && !own.submitted_at ? publicQuestions(own.question_order, bankFor(r!.bank_version)) : [], results: publishedResults };
   });
@@ -339,7 +339,7 @@ export async function saveAnswer(session: Session | null, input: unknown) {
       fail(409, 'attempt_closed');
     const q = a.question_order.find(x => x.id === data.questionId);
     if (!q) fail(400, 'invalid_answer');
-    const isShortAnswer = r.week_number === 14 && !q.options.length;
+    const isShortAnswer = r.week_number === 12 && !q.options.length;
     if (isShortAnswer ? data.text === undefined || data.optionId !== undefined
       : data.text !== undefined || data.optionId === undefined ||
         (data.optionId !== null && !q.options.some(option => option.id === data.optionId))) {

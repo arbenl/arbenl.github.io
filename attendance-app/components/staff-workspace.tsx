@@ -26,6 +26,7 @@ export function StaffWorkspace({initialNow,initialSessionId}: {initialNow:string
           <a className="admin-link" href={site + focus.weekUrl}>Hap javën {focus.week}</a>
           {focus.lectureUrl && <a className="secondary-link" href={site + focus.lectureUrl}>Ligjërata</a>}
           {focus.labUrl && <a className="secondary-link" href={site + focus.labUrl}>Ushtrimet</a>}
+          {focus.week === 12 && <Link className="admin-link" href="/staff/colloquium?test=2">Kolokviumi II · Grupet dhe fillimi</Link>}
           {focus.week === 7 && <Link className="admin-link" href="/staff/colloquium">Kolokviumi I · Grupet dhe fillimi</Link>}
         </nav>
         {!focus.lectureUrl && <p>Plani i javës është publikuar. Prezantimi ende nuk është shtuar.</p>}
@@ -36,7 +37,7 @@ export function StaffWorkspace({initialNow,initialSessionId}: {initialNow:string
           <Link className="secondary-link" href="/staff/colloquium#cq-results">Kolokviumi I · Java 7 · Rezultatet dhe grupet</Link>
           <Link className="secondary-link" href="/staff/colloquium/preview">Provë private e Kolokviumit I</Link>
           <Link className="secondary-link" href="/staff/materials/week-07">Java 7 · Arkiva e materialeve të profesorit</Link>
-          <a className="secondary-link" href={site + "/lendet/2026-2027/mobile/syllabusi-2026-2027.html#java-14"}>Kolokviumi II · Java 14 · Plani në syllabus</a>
+          <Link className="secondary-link" href="/staff/colloquium?test=2">Kolokviumi II · 3 dhjetor · Grupet dhe rezultatet</Link>
         </nav>
       </details>
     <SemesterAdmin key={initialSessionId} initialSessionId={initialSessionId} nowIso={clock.toISOString()} />

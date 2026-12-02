@@ -50,14 +50,17 @@ def patch(source):
             set_text(cells[1], 'Kolokviumi I dhe kontrolli i MVP-së')
             set_text(cells[3], 'Javët 1–6; plani i javës 7')
             set_text(cells[4], 'Kolokviumi I: 10 pikë. Demonstrim i kërkesës për vend dhe kontroll formativ i MVP-së.')
+        elif label.startswith('XII03.12'):
+            set_text(cells[1], 'Kolokviumi II, validimi dhe siguria mobile')
+            set_text(cells[4], 'Kolokviumi II: 10 pikë. Validimi i kërkesës dhe parandalimi i rezervimit të dyfishtë.')
         elif label.startswith('XIV17.12'):
-            set_text(cells[1], 'Kolokviumi II, testimi dhe CI/CD')
-            set_text(cells[4], 'Kolokviumi II: 10 pikë; organizimi njoftohet. Test i rrjedhës kryesore dhe publikim i versionit.')
+            set_text(cells[1], 'Testimi dhe CI/CD')
+            set_text(cells[4], 'Test i rrjedhës kryesore dhe publikim i versionit.')
     grade_cell = outer_rows[10].find(W + 'tc')
     paragraphs = grade_cell.findall(W + 'p')
     project = next(p for p in paragraphs if text(p).startswith('Projekti individual:'))
-    set_text(project, 'Projekti individual: 40 pikë për një aplikacion Next.js/PWA të përdorshëm nga një biznes real shërbimesh. Kolokviumi I në javën 7 dhe Kolokviumi II në javën 14 japin nga 10 pikë. Demonstrimi dhe mbrojtja mbeten aktivitete mësimore dhe prova të projektit, pa pikë të veçanta.')
-    rules_text = ('Kolokviumi I: 10 pyetje nga javët 1–6, me 3 alternativa dhe një përgjigje të saktë; e saktë = 1 pikë, e gabuar ose bosh = 0. Profesori hap regjistrimin dhe nis 10 minutat veçmas për G1/G2. Një tentim për student; hyrja e vonuar ka kohën e mbetur. Përgjigjet ruhen; rifreskimi nuk rinis kohën. Rezultatet dalin pas afatit të grupit. Hyrja nuk kërkon GitHub apo vijueshmëri të mëparshme. Kolokviumi II është i planifikuar; organizimi njoftohet para zhvillimit.')
+    set_text(project, 'Projekti individual: 40 pikë për një aplikacion Next.js/PWA të përdorshëm nga një biznes real shërbimesh. Kolokviumi I në javën 7 dhe Kolokviumi II më 3 dhjetor 2026 në javën 12 japin nga 10 pikë. Demonstrimi dhe mbrojtja mbeten aktivitete mësimore dhe prova të projektit, pa pikë të veçanta.')
+    rules_text = ('Kolokviumi I: 10 pyetje me alternativa nga javët 1–6. Kolokviumi II: 6 pyetje me alternativa dhe 4 përgjigje të shkurtra në telefon nga javët 7–11. Profesori hap regjistrimin dhe nis 10 minutat veçmas për G1/G2. Lejohet një tentim për student dhe hyrja e vonuar ka kohën e mbetur. Serveri ruan përgjigjet dhe publikon pikët pas afatit të grupit.')
     rules = next((p for p in paragraphs if text(p).startswith('Kolokviumi I:')), None)
     if rules is None:
         rules = deepcopy(project)
@@ -75,7 +78,7 @@ def patch(source):
         second = rows[5]
     else:
         raise ValueError('Unexpected grading table shape')
-    for cell, value in zip(second.findall(W + 'tc'), ['Kolokviumi II · Java 14', '10', 'Organizimi njoftohet para zhvillimit']):
+    for cell, value in zip(second.findall(W + 'tc'), ['Kolokviumi II · Java 12', '10', '3 dhjetor 2026 · 10 minuta']):
         set_text(cell, value)
     policy_cell = outer_rows[12].find(W + 'tc')
     policy = next(p for p in policy_cell.findall(W + 'p') if text(p).startswith('Ndarja e fotografisë'))

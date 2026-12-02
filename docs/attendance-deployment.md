@@ -41,7 +41,7 @@ Në një instalim të ri, profesori hyn fillimisht me llogarinë GitHub që për
 
 ## Kolokviumet Mobile 2026/2027
 
-Kolokviumi I jep 10 pikë në javën 7. Kolokviumi II jep 10 pikë në javën 14 dhe ka 6 pyetje me alternativa dhe 4 me përgjigje të shkurtra deri në 120 karaktere. Të dy zgjasin 10 minuta.
+Kolokviumi I jep 10 pikë në javën 7. Kolokviumi II jep 10 pikë më 3 dhjetor 2026, në javën 12, dhe ka 6 pyetje me alternativa dhe 4 me përgjigje të shkurtra deri në 120 karaktere. Të dy zgjasin 10 minuta.
 
 Kolokviumi I kërkon `COLLOQUIUM_BANK_KEY` dhe Kolokviumi II kërkon `COLLOQUIUM_02_BANK_KEY`. Secili çelës ka 64 karaktere heksadecimale dhe përputhet me bankën përkatëse të enkriptuar me AES-256-GCM. Ruaji çelësat vetëm në server dhe në kopjet e sigurta të stafit. Konfiguroji në Vercel përmes stdin. Në Git ruhet vetëm banka e enkriptuar. Sistemi refuzon hapjen e provimit nëse banka e tij nuk mund të lexohet.
 

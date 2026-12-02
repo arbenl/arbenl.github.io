@@ -239,14 +239,14 @@ it('keeps a finished Colloquium I separate while receiving and scoring the mixed
   await expire(first.id);
   expect(await results(session)).toMatchObject([{ score: 0 }]);
 
-  const { rooms: [second] } = await openLobby(professor, { groupName: 'G1', weekNumber: 14 });
-  expect(second.weekNumber).toBe(14);
+  const { rooms: [second] } = await openLobby(professor, { groupName: 'G1', weekNumber: 12 });
+  expect(second.weekNumber).toBe(12);
   expect((await staffState(professor)).rooms).toMatchObject([{ id: first.id, state: 'finished' }]);
   const another = await enroll(second.token, 2);
   expect((await joinRoom(session, { roomId: second.id, token: second.token })).questions).toEqual([]);
   await joinRoom(another.session, { roomId: second.id, token: second.token });
   await startRoom(professor, second.id);
-  const state = await studentState(session, { weekNumber: 14 });
+  const state = await studentState(session, { weekNumber: 12 });
   expect(state.questions.map(q => q.options.length)).toEqual([3, 3, 3, 3, 3, 3, 0, 0, 0, 0]);
   expect(JSON.stringify(state.questions)).not.toMatch(/acceptedAnswers|correctOptionId|Synthetic/);
   await expect(studentState(session, { weekNumber: 7, roomId: second.id, token: second.token })).rejects.toMatchObject({ code: 'invalid_room' });
@@ -255,11 +255,11 @@ it('keeps a finished Colloquium I separate while receiving and scoring the mixed
   await expect(saveAnswer(session, { ...answer, questionId: 'q0', text: 'përgjigje' })).rejects.toMatchObject({ code: 'invalid_answer' });
   await expect(saveAnswer(session, { ...answer, text: 'x'.repeat(121) })).rejects.toMatchObject({ code: 'invalid_request' });
   await saveAnswer(session, { ...answer, text: ' PERGJIGJE. ' });
-  expect((await studentState(session, { weekNumber: 14 })).attempt?.answers.q6).toBe(' PERGJIGJE. ');
+  expect((await studentState(session, { weekNumber: 12 })).attempt?.answers.q6).toBe(' PERGJIGJE. ');
   await submitAttempt(session, { roomId: second.id, revision: 1 });
-  expect(await results(session, 14)).toEqual([]);
+  expect(await results(session, 12)).toEqual([]);
   await expire(second.id);
-  expect(await results(session, 14)).toEqual([{ fullName: 'Arta Test 1', groupName: 'G1', score: 1 }]);
-  expect(await results(professor, 14)).toHaveLength(2);
+  expect(await results(session, 12)).toEqual([{ fullName: 'Arta Test 1', groupName: 'G1', score: 1 }]);
+  expect(await results(professor, 12)).toHaveLength(2);
   expect(await results(session)).toEqual([{ fullName: 'Arta Test 1', groupName: 'G1', score: 0 }]);
 });

@@ -30,11 +30,11 @@ export async function ensureColloquiumTwoSchema(db: Executor) {
       drop constraint if exists colloquium_rooms_week_number_check,
       drop constraint if exists colloquium_rooms_bank_version_check,
       add constraint colloquium_rooms_assessment_check
-        check ((week_number=7 and bank_version='mobile-01-v1') or (week_number=14 and bank_version='mobile-02-v1'))
+        check ((week_number=7 and bank_version='mobile-01-v1') or (week_number=12 and bank_version='mobile-02-v1'))
   `);
   await db.execute(sql`
     alter table colloquium_attempts
       drop constraint if exists colloquium_attempts_week_number_check,
-      add constraint colloquium_attempts_assessment_check check (week_number in (7,14))
+      add constraint colloquium_attempts_assessment_check check (week_number in (7,12))
   `);
 }

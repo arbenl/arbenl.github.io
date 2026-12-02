@@ -177,10 +177,10 @@ test('Colloquium II accepts short text on a phone and retains it through reload 
    await student.getByRole('button', { name: 'Dorëzo para përfundimit' }).click();
    await student.getByRole('button', { name: 'Po, dorëzo përgjigjet' }).click();
    await expect(student.getByRole('heading', { name: 'Përgjigjet u dorëzuan' })).toBeVisible();
-   const submitted = (await api(student, '/api/colloquium/state', { weekNumber: 14 })).body;
+   const submitted = (await api(student, '/api/colloquium/state', { weekNumber: 12 })).body;
    expect(submitted.attempt.answers['testonly-8']).toBe('provë');
    expect(submitted.results).toEqual([]);
-   await sql`update colloquium_rooms set started_at=now()-interval '601 seconds', deadline=now()-interval '1 second' where week_number=14`;
+   await sql`update colloquium_rooms set started_at=now()-interval '601 seconds', deadline=now()-interval '1 second' where week_number=12`;
    await expect(student.getByRole('cell', { name: '2/10' })).toBeVisible();
    await expect(student.getByRole('heading', { name: 'Kolokviumi II', exact: true })).toBeVisible();
  } finally { await context.close(); }

@@ -93,7 +93,7 @@
       "week": 12,
       "published": false,
       "date": "2026-12-03",
-      "title": "Validimi dhe siguria mobile",
+      "title": "Kolokviumi II, validimi dhe siguria mobile",
       "weekUrl": "/lendet/2026-2027/mobile/java-12/",
       "lectureUrl": null,
       "labUrl": null
@@ -109,7 +109,7 @@
     {
       "week": 14,
       "date": "2026-12-17",
-      "title": "Kolokviumi II, testimi dhe CI/CD",
+      "title": "Testimi dhe CI/CD",
       "weekUrl": "/lendet/2026-2027/mobile/java-14/",
       "lectureUrl": null,
       "labUrl": null
