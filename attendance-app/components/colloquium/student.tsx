@@ -76,7 +76,7 @@ export function ColloquiumStudent({ week = 7 }: { week?: ColloquiumWeek }) {
     }, () => { if (active && queue.current) setQueueView({ answers: { ...queue.current.answers }, status: queue.current.status }); });
     let fetching = false;
     const poll = async () => {
-      if (fetching) return;
+      if (fetching || locked.current) return;
       fetching = true;
       try { await refresh(); if (active) setPollMessage(null); }
       catch (error) { if (active) setPollMessage(quizMessage(error)); }
@@ -85,8 +85,17 @@ export function ColloquiumStudent({ week = 7 }: { week?: ColloquiumWeek }) {
     void poll();
     const handoff = () => { if (location.hash) { entry.current = roomEntry(storageKey); void poll(); } };
     window.addEventListener('hashchange', handoff);
-    const timer = setInterval(() => { void poll(); }, 2500);
-    return () => { active = false; clearInterval(timer); queue.current?.dispose(); window.removeEventListener('hashchange', handoff); };
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      timer = setTimeout(async () => {
+        // Keep phones that entered together from polling in the same burst.
+        const room = current.current?.room;
+        if (entry.current || room || !current.current) await poll();
+        if (active) schedule();
+      }, 2500 + Math.random() * 1500);
+    };
+    schedule();
+    return () => { active = false; clearTimeout(timer); queue.current?.dispose(); window.removeEventListener('hashchange', handoff); };
   }, [refresh, storageKey]);
   async function register(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,7 +118,7 @@ export function ColloquiumStudent({ week = 7 }: { week?: ColloquiumWeek }) {
       setConfirming(false);
     } catch (error) {
       setMessage(queue.current.status === 'error' ? 'Përgjigjet nuk janë ruajtur. Provo ruajtjen përsëri para dorëzimit.' : quizMessage(error));
-      try { await refresh(false); } catch { /* Keep local pending answers. */ }
+      // Polling can reconcile a committed submission if the response was lost.
     } finally { locked.current = false; setBusy(false); }
   }
   const room = state?.room;

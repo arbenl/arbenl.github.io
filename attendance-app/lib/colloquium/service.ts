@@ -99,15 +99,22 @@ async function validToken(db: Executor, r: Room, token: unknown) {
   if (!rows.length)
     fail(403, 'invalid_room');
 }
-async function finalize(db: Executor, room: Room, now: Date) {
+async function finalize(db: Executor, room: Room, now: Date, ownRosterId?: string) {
   if (!room.deadline || milliseconds(room.deadline) > milliseconds(now))
     return;
+  const rows = await db.execute(sql`select id, question_order, answers from colloquium_attempts
+    where room_id=${room.id} and score is null ${ownRosterId ? sql`and roster_id=${ownRosterId}` : sql``}
+    order by id for update`);
+  if (!rows.length) return;
   const bank = bankFor(room.bank_version);
-  const rows = await db.execute(sql`select * from colloquium_attempts where room_id=${room.id} and score is null order by id for update`);
-  for (const row of rows) {
+  const scores = rows.map(row => {
     const a = row as unknown as Attempt;
-    await db.execute(sql`update colloquium_attempts set score=${scoreAnswers(a.question_order, a.answers, bank)},submitted_at=coalesce(submitted_at,${room.deadline}) where id=${a.id} and score is null`);
-  }
+    return { id: a.id, score: scoreAnswers(a.question_order, a.answers, bank) };
+  });
+  await db.execute(sql`update colloquium_attempts a
+    set score=s.score, submitted_at=coalesce(a.submitted_at,${room.deadline})
+    from jsonb_to_recordset(${JSON.stringify(scores)}::jsonb) as s(id uuid, score integer)
+    where a.id=s.id and a.score is null`);
 }
 export async function staffState(session: Session | null, week: ColloquiumWeek = 7): Promise<ColloquiumStaffState> {
   await requireStaff(session);
@@ -255,7 +262,7 @@ async function studentResults(db: Executor, semester: string, week: ColloquiumWe
   const now = await clock(db);
   const rooms = await db.execute(sql`select * from colloquium_rooms where semester_id=${semester} and week_number=${week} order by id`);
   for (const row of rooms)
-    await finalize(db, row as unknown as Room, now);
+    await finalize(db, row as unknown as Room, now, ownRosterId);
   const rows = await db.execute(sql`select r.full_name,c.group_name,a.score from colloquium_attempts a join roster r on r.id=a.roster_id join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester} and a.week_number=${week} and c.deadline<=clock_timestamp() and a.score is not null ${ownRosterId ? sql`and a.roster_id=${ownRosterId}` : sql``}`);
   return rows.map(r => ({ fullName: r.full_name as string, groupName: r.group_name as 'G1' | 'G2', score: Number(r.score) })).sort((a, b) => a.fullName.localeCompare(b.fullName, 'sq', { sensitivity: 'base' }));
 }
@@ -292,7 +299,7 @@ export async function studentState(session: Session | null, input: unknown = {})
     const now = await clock(tx);
     const registered = !!who?.rosterId && who.semesterId === semester;
     const week = parsed.data.weekNumber;
-    const allRooms = await tx.execute(sql`select * from colloquium_rooms where semester_id=${semester} and week_number=${week} order by group_name`);
+    const allRooms = await tx.execute(sql`select * from colloquium_rooms where semester_id=${semester} and week_number=${week} order by group_name`) as unknown as Room[];
     let id = parsed.data.roomId;
     let attempt: Attempt | undefined;
     if (registered && who?.userId) {
@@ -301,7 +308,7 @@ export async function studentState(session: Session | null, input: unknown = {})
       if (!id)
         id = attempt?.room_id;
     }
-    const r = id ? await loadRoom(tx, id) : undefined;
+    const r = id ? allRooms.find(item => item.id === id) ?? await loadRoom(tx, id) : undefined;
     if (r && r.semester_id !== semester)
       fail(403, 'wrong_semester');
     if (r && r.week_number !== week)
@@ -309,10 +316,13 @@ export async function studentState(session: Session | null, input: unknown = {})
     const own = attempt && r && attempt.room_id === r.id ? attempt : undefined;
     if (r && !own)
       await validToken(tx, r, parsed.data.token);
-    // All group finalization uses one deterministic lock order. Do not finalize
-    // the participant's room first: concurrent G1/G2 reads could deadlock.
-    const publishedResults = registered ? await studentResults(tx, semester, week, week === 12 ? who?.rosterId : undefined) : [];
     const view = r ? roomView(r, now) : null;
+    const resultAvailable = week === 12
+      ? allRooms.some(item => item.id === attempt?.room_id && roomView(item, now).state === 'finished')
+      : allRooms.some(item => roomView(item, now).state === 'finished');
+    const publishedResults = registered && resultAvailable
+      ? await studentResults(tx, semester, week, week === 12 ? who?.rosterId : undefined)
+      : [];
     return { serverTime: iso(now), room: view, authenticated: !!who, registered, rooms: registered ? allRooms.map(row => roomView(row as unknown as Room, now)) : [], attempt: own ? { id: own.id, submitted: !!own.submitted_at || view?.state === 'finished', answers: own.answers, revisions: own.revisions, revision: own.revision } : null, questions: own && view?.state === 'live' && !own.submitted_at ? publicQuestions(own.question_order, bankFor(r!.bank_version)) : [], results: publishedResults };
   });
 }
@@ -363,7 +373,7 @@ export async function submitAttempt(session: Session | null, input: unknown) {
     fail(400, 'invalid_request');
   const db = await database();
   await ready(db);
-  const week = await db.transaction(async (tx) => {
+  const receipt = await db.transaction(async (tx) => {
     const who = await actor(tx, session);
     const rows = await tx.execute(sql`select * from colloquium_attempts where room_id=${parsed.data.roomId} and user_id=${who.userId ?? null} and roster_id=${who.rosterId ?? null} and semester_id=${who.semesterId ?? null} for update`);
     const a = rows[0] as unknown as Attempt | undefined;
@@ -372,22 +382,28 @@ export async function submitAttempt(session: Session | null, input: unknown) {
     const r = await loadRoom(tx, parsed.data.roomId);
     if (r.semester_id !== await currentSemester(tx) || r.semester_id !== who.semesterId)
       fail(403, 'wrong_semester');
-    if (a.submitted_at)
-      return r.week_number;
-    if (!r.started_at)
-      fail(409, 'room_not_started');
-    if (a.revision !== parsed.data.revision)
-      fail(409, 'stale_attempt');
-    if (r.deadline && milliseconds(r.deadline) <= milliseconds(await clock(tx))) {
-      // This transaction already holds this attempt. Finalize only this row;
-      // the subsequent state read safely finalizes all others in a fixed order.
-      await tx.execute(sql`update colloquium_attempts set score=${scoreAnswers(a.question_order,a.answers,bankFor(r.bank_version))},submitted_at=coalesce(submitted_at,${r.deadline}) where id=${a.id}`);
-      return r.week_number;
+    const now = await clock(tx);
+    const room = roomView(r, now);
+    if (!a.submitted_at) {
+      if (room.state === 'lobby')
+        fail(409, 'room_not_started');
+      if (a.revision !== parsed.data.revision)
+        fail(409, 'stale_attempt');
+      if (room.state === 'finished') {
+        await tx.execute(sql`update colloquium_attempts set score=${scoreAnswers(a.question_order,a.answers,bankFor(r.bank_version))},submitted_at=${r.deadline} where id=${a.id}`);
+      } else {
+        await tx.execute(sql`update colloquium_attempts set submitted_at=clock_timestamp() where id=${a.id}`);
+      }
     }
-    await tx.execute(sql`update colloquium_attempts set submitted_at=clock_timestamp() where id=${a.id}`);
-    return r.week_number;
+    return {
+      serverTime: iso(now), room, authenticated: true, registered: true, rooms: [room],
+      attempt: { id: a.id, submitted: true, answers: a.answers, revisions: a.revisions, revision: a.revision },
+      questions: [], results: [],
+    } satisfies ColloquiumState;
   });
-  return studentState(session, { roomId: parsed.data.roomId, weekNumber: week });
+  if (receipt.room.weekNumber === 7)
+    return studentState(session, { roomId: parsed.data.roomId, weekNumber: 7 });
+  return receipt;
 }
 
 // Reuse the existing membership and publication gate; join by roster ID, never by name.

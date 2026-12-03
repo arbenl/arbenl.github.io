@@ -203,3 +203,49 @@ for (const [group, width] of [['G1', 375], ['G2', 390]] as const) {
   } finally { await context.close(); }
  });
 }
+
+test('Colloquium II: phones enter and submit together while the earlier group has ended', async ({ browser, page: professor }) => {
+ await setup(professor);
+ await professor.goto('/staff/colloquium?test=2');
+ const first = professor.getByRole('region', { name: 'Grupi G1' });
+ const second = professor.getByRole('region', { name: 'Grupi G2' });
+ await first.getByRole('button', { name: 'Hap pritjen për G1' }).click();
+ await first.getByRole('button', { name: 'Fillo G1 · 10 minuta' }).click();
+ await expect(first.getByText('Kolokviumi në zhvillim')).toBeVisible();
+ await sql`update colloquium_rooms set started_at=now()-interval '601 seconds', deadline=now()-interval '1 second' where week_number=12 and group_name='G1'`;
+ await second.getByRole('button', { name: 'Hap pritjen për G2' }).click();
+ const link = await second.getByLabel('Lidhja për studentët').inputValue();
+ const contexts = await Promise.all(Array.from({ length: 12 }, () =>
+  browser.newContext({ viewport: { width: 390, height: 800 }, isMobile: true, hasTouch: true })));
+ try {
+  const students = await Promise.all(contexts.map(context => context.newPage()));
+  await Promise.all(students.map((page, index) => register(page, link, 'Student', `Provë ${index}`, `quiz-two-load-${index}`)));
+  await expect(second.getByRole('heading', { name: '12 studentë të regjistruar' })).toBeVisible();
+  await second.getByRole('button', { name: 'Fillo G2 · 10 minuta' }).click();
+
+  await Promise.all(students.map(async page => {
+   await expect(page.getByRole('radio')).toHaveCount(18);
+   await page.getByRole('radio', { name: /Përgjigjja e provës/ }).first().check();
+   await page.getByRole('textbox', { name: 'Përgjigjja e shkurtër' }).first().fill('provë');
+   // A failed background refresh must not prevent confirmation of a committed submission.
+   await page.route('**/api/colloquium/state', route => route.abort());
+   await page.getByRole('button', { name: 'Dorëzo para përfundimit' }).click();
+   await page.getByRole('button', { name: 'Po, dorëzo përgjigjet' }).click();
+   await expect(page.getByRole('heading', { name: 'Përgjigjet u dorëzuan' })).toBeVisible();
+  }));
+  expect(await sql`
+   select count(*)::int as count from colloquium_attempts a
+   join colloquium_rooms r on r.id=a.room_id
+   where r.week_number=12 and r.group_name='G2' and a.submitted_at is not null and a.revision=2
+  `).toEqual([{ count: 12 }]);
+  await sql`update colloquium_rooms set started_at=now()-interval '601 seconds', deadline=now()-interval '1 second' where week_number=12 and group_name='G2'`;
+  await Promise.all(students.map(async page => {
+   await page.unroute('**/api/colloquium/state');
+   await page.reload();
+   await expect(page.getByRole('cell', { name: '2/10' })).toBeVisible();
+   await expect(page.getByRole('rowheader')).toHaveCount(1);
+  }));
+ } finally {
+  await Promise.all(contexts.map(context => context.close()));
+ }
+});

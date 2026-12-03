@@ -15,15 +15,25 @@ const messages: Record<string, string> = {
   stale_attempt: 'Ka përgjigje më të reja. Kontrollo dhe provo dorëzimin përsëri.',
   question_bank_unavailable: 'Pyetjet nuk janë gati. Kontrolloni konfigurimin para fillimit.',
   preview_questions_changed: 'Pyetjet janë përditësuar. Kliko Rifillo provën për të marrë versionin e ri.',
+  request_timeout: 'Serveri po vonohet. Prit pak dhe provo përsëri.',
   rate_limited: 'Prit pak dhe provo përsëri.',
   course_unavailable: 'Lënda nuk është hapur ende. Kontakto profesorin.',
 };
 export function quizMessage(error: unknown) { return error instanceof QuizError ? messages[error.code] ?? 'Veprimi nuk u krye. Kontrollo lidhjen dhe provo përsëri.' : 'Lidhja dështoi. Kontrollo internetin dhe provo përsëri.'; }
 export async function quizApi<T>(path: string, data?: unknown): Promise<T> {
-  const response = await fetch(path, { method: data === undefined ? 'GET' : 'POST', cache: 'no-store', headers: data === undefined ? undefined : { 'content-type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data) });
-  const body = await response.json();
-  if (!response.ok) throw new QuizError(body.error?.code ?? 'unavailable');
-  return body as T;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(path, { method: data === undefined ? 'GET' : 'POST', cache: 'no-store', headers: data === undefined ? undefined : { 'content-type': 'application/json' }, body: data === undefined ? undefined : JSON.stringify(data), signal: controller.signal });
+    const body = await response.json();
+    if (!response.ok) throw new QuizError(body.error?.code ?? 'unavailable');
+    return body as T;
+  } catch (error) {
+    if (controller.signal.aborted) throw new QuizError('request_timeout');
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 export function Timer({ deadline, offset }: { deadline: string; offset: number }) {
   const [now, setNow] = useState(() => Date.now());
