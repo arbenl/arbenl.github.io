@@ -152,19 +152,35 @@ test('professor entry routes to group controls while anonymous entry remains ava
  } finally { await anonymous.close(); }
 });
 
-test('Colloquium II accepts short text on a phone and retains it through reload and submit', async ({ browser, page: professor }) => {
- await setup(professor);
- await professor.goto('/staff/colloquium?test=2');
- await professor.getByRole('button', { name: 'Hap pritjen për G1' }).click();
- const link = await professor.getByLabel('Lidhja për studentët').inputValue();
- expect(link).toContain('/colloquium?test=2#room=');
- const context = await browser.newContext({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
- const student = await context.newPage();
- try {
-   await register(student, link, 'Test', 'Tjetër', 'quiz-two');
+for (const [group, width] of [['G1', 375], ['G2', 390]] as const) {
+ test(`Colloquium II ${group}: enrollment, shared start and durable answers on a phone`, async ({ browser, page: professor }) => {
+  await setup(professor);
+  await professor.goto('/staff/colloquium?test=2');
+  const panel = professor.getByRole('region', { name: `Grupi ${group}` });
+  await panel.getByRole('button', { name: `Hap pritjen për ${group}` }).click();
+  const link = await panel.getByLabel('Lidhja për studentët').inputValue();
+  expect(link).toContain('/colloquium?test=2#room=');
+  await expect(panel.getByRole('img', { name: 'QR-ja e grupit për kolokviumin' })).toBeVisible();
+  const context = await browser.newContext({ viewport: { width, height: 800 }, isMobile: true, hasTouch: true });
+  const student = await context.newPage();
+  try {
+   const index = `quiz-two-${group.toLowerCase()}`;
+   await register(student, link, 'Test', 'Tjetër', index);
+   await expect(panel.getByText('Test Tjetër', { exact: true })).toBeVisible();
+   expect(await sql`select student_id, full_name, email, group_name from roster where lower(student_id)=${index}`).toEqual([
+    { student_id: index, full_name: 'Test Tjetër', email: `${index}@example.com`, group_name: group },
+   ]);
+   await student.reload();
+   await expect(student.getByRole('heading', { name: 'Je në pritje të profesorit' })).toBeVisible();
+   await expect(student.getByRole('form', { name: 'Hyr në kolokvium' })).toHaveCount(0);
    await expect(student.getByRole('textbox', { name: 'Përgjigjja e shkurtër' })).toHaveCount(0);
-   await professor.getByRole('button', { name: 'Fillo G1 · 10 minuta' }).click();
+   await panel.getByRole('button', { name: `Fillo ${group} · 10 minuta` }).click();
    await expect(student.getByRole('radio')).toHaveCount(18);
+   const active = (await api(student, '/api/colloquium/state', { weekNumber: 12 })).body;
+   expect(Date.parse(active.room.deadline) - Date.parse(active.room.startedAt)).toBe(600000);
+
+   const correctChoice = student.getByRole('radio', { name: /Përgjigjja e provës/ }).first();
+   await correctChoice.check();
    const fields = student.getByRole('textbox', { name: 'Përgjigjja e shkurtër' });
    await expect(fields).toHaveCount(4);
    await expect(fields.first()).toHaveAttribute('maxlength', '120');
@@ -172,6 +188,7 @@ test('Colloquium II accepts short text on a phone and retains it through reload 
    await expect(student.getByText('Të gjitha përgjigjet u ruajtën')).toBeVisible();
    await student.reload();
    await expect(fields.first()).toHaveValue('PROVE.');
+   await expect(correctChoice).toBeChecked();
    await noOverflow(student);
    await fields.nth(1).fill('provë');
    await student.getByRole('button', { name: 'Dorëzo para përfundimit' }).click();
@@ -181,7 +198,8 @@ test('Colloquium II accepts short text on a phone and retains it through reload 
    expect(submitted.attempt.answers['testonly-8']).toBe('provë');
    expect(submitted.results).toEqual([]);
    await sql`update colloquium_rooms set started_at=now()-interval '601 seconds', deadline=now()-interval '1 second' where week_number=12`;
-   await expect(student.getByRole('cell', { name: '2/10' })).toBeVisible();
-   await expect(student.getByRole('heading', { name: 'Kolokviumi II', exact: true })).toBeVisible();
- } finally { await context.close(); }
-});
+   await expect(student.getByRole('cell', { name: '3/10' })).toBeVisible();
+   await expect(professor.getByRole('cell', { name: '3/10' })).toBeVisible();
+  } finally { await context.close(); }
+ });
+}
