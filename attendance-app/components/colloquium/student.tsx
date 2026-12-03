@@ -75,11 +75,18 @@ export function ColloquiumStudent({ week = 7 }: { week?: ColloquiumWeek }) {
       }
     }, () => { if (active && queue.current) setQueueView({ answers: { ...queue.current.answers }, status: queue.current.status }); });
     let fetching = false;
+    let consecutiveFailures = 0;
     const poll = async () => {
       if (fetching || locked.current) return;
       fetching = true;
-      try { await refresh(); if (active) setPollMessage(null); }
-      catch (error) { if (active) setPollMessage(quizMessage(error)); }
+      try {
+        await refresh();
+        consecutiveFailures = 0;
+        if (active) setPollMessage(null);
+      } catch (error) {
+        consecutiveFailures++;
+        if (active) setPollMessage(quizMessage(error));
+      }
       finally { fetching = false; }
     };
     void poll();
@@ -87,12 +94,16 @@ export function ColloquiumStudent({ week = 7 }: { week?: ColloquiumWeek }) {
     window.addEventListener('hashchange', handoff);
     let timer: ReturnType<typeof setTimeout>;
     const schedule = () => {
+      const live = current.current?.room?.state === 'live';
+      const delay = consecutiveFailures > 0
+        ? Math.min(30000, 5000 * 2 ** Math.min(consecutiveFailures, 3))
+        : live ? 6500 : 2500;
       timer = setTimeout(async () => {
         // Keep phones that entered together from polling in the same burst.
         const room = current.current?.room;
         if (entry.current || room || !current.current) await poll();
         if (active) schedule();
-      }, 2500 + Math.random() * 1500);
+      }, delay + Math.random() * (live ? 2000 : 1500));
     };
     schedule();
     return () => { active = false; clearTimeout(timer); queue.current?.dispose(); window.removeEventListener('hashchange', handoff); };

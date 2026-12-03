@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import type { Session } from 'next-auth';
 import { z } from 'zod';
 import { getEnv } from '../env';
-import { getSessionIdentity, requireStaff } from '../auth/session';
+import { getSessionIdentity, requireStaff, type SessionIdentity } from '../auth/session';
 import { CURRENT_COURSE } from '../attendance/current-course';
 import { normalizeStudentId, registrationNamesMatch } from '../attendance/normalize';
 import type { ClassroomStudent } from '../attendance/classroom-registration';
@@ -72,17 +72,30 @@ async function clock(db: Executor) {
   const rows = await db.execute(sql`select clock_timestamp() as now`);
   return new Date(rows[0].now as string);
 }
-async function actor(db: Executor, session: Session | null) {
-  const identity = getSessionIdentity(session);
-  if (!identity)
-    return fail(401, 'authentication_required');
-  const rows = identity.authMethod === 'classroom' ? await db.execute(sql`select r.id,r.user_id,r.semester_id,u.github_id,st.user_id as staff_id from roster r join users u on u.id=r.user_id left join staff st on st.user_id=u.id where r.id=${identity.rosterId} and r.user_id=${identity.userId} and r.semester_id=${identity.semesterId} and lower(trim(r.email))=${identity.email}`) : await db.execute(sql`select r.id,r.user_id,r.semester_id,u.github_id,st.user_id as staff_id from users u left join roster r on r.user_id=u.id and r.semester_id=(select id from semesters where title=${CURRENT_COURSE.title} and status='active' limit 1) left join staff st on st.user_id=u.id where u.github_id=${identity.githubId}`);
-  const row = rows[0];
+function actorQuery(identity: SessionIdentity) {
+  return identity.authMethod === 'classroom'
+    ? sql`select r.id,r.user_id,r.semester_id,u.github_id,st.user_id as staff_id
+        from roster r join users u on u.id=r.user_id left join staff st on st.user_id=u.id
+        where r.id=${identity.rosterId} and r.user_id=${identity.userId}
+          and r.semester_id=${identity.semesterId} and lower(trim(r.email))=${identity.email}`
+    : sql`select r.id,r.user_id,r.semester_id,u.github_id,st.user_id as staff_id
+        from users u left join roster r on r.user_id=u.id
+          and r.semester_id=(select id from semesters where title=${CURRENT_COURSE.title} and status='active' limit 1)
+        left join staff st on st.user_id=u.id where u.github_id=${identity.githubId}`;
+}
+function resolveActor(row: Record<string, unknown> | null | undefined) {
   if (!row)
     return fail(401, 'authentication_required');
   if (row.staff_id || row.github_id === getEnv().PROFESSOR_GITHUB_ID)
     return fail(403, 'student_required');
   return { userId: row.user_id as string | undefined, rosterId: row.id as string | undefined, semesterId: row.semester_id as string | undefined };
+}
+async function actor(db: Executor, session: Session | null) {
+  const identity = getSessionIdentity(session);
+  if (!identity)
+    return fail(401, 'authentication_required');
+  const rows = await db.execute(actorQuery(identity));
+  return resolveActor(rows[0]);
 }
 async function loadRoom(db: Executor, id: string, lock = false) {
   if (!z.uuid().safeParse(id).success)
@@ -286,12 +299,72 @@ export async function results(session: Session | null, week: ColloquiumWeek = 7)
   }
   return db.transaction(tx => studentResults(tx, semester, week, ownRosterId));
 }
+async function studentStateTwo(db: DB, session: Session | null, input: { roomId?: string; token?: string }): Promise<ColloquiumState> {
+  const identity = getSessionIdentity(session);
+  // Each lobby and live poll reads a single snapshot without holding a connection
+  // across several sequential round trips.
+  const [snapshot] = await db.execute(sql`
+    with active_semesters as (
+      select id from semesters where title=${CURRENT_COURSE.title} and status='active'
+    ), actor_row as (
+      ${identity ? actorQuery(identity) : sql`select null::uuid id,null::uuid user_id,null::uuid semester_id where false`}
+    ), attempt_row as (
+      select a.* from colloquium_attempts a
+      join active_semesters s on s.id=a.semester_id
+      join actor_row w on w.user_id=a.user_id and w.semester_id=s.id
+      where a.week_number=12
+    ), requested as (
+      select * from colloquium_rooms
+      where id=coalesce(${input.roomId ?? null}::uuid,(select room_id from attempt_row limit 1))
+    )
+    select clock_timestamp() as now,
+      (select count(*)::int from active_semesters) as semester_count,
+      (select id from active_semesters limit 1) as semester,
+      (select to_jsonb(w) from actor_row w) as actor,
+      (select to_jsonb(a) from attempt_row a limit 1) as attempt,
+      (select to_jsonb(r)-'token_hash' from requested r) as room,
+      (select token_hash=${input.token === undefined ? null : hash(input.token)}::bytea from requested) as valid_token,
+      (select coalesce(jsonb_agg(to_jsonb(r)-'token_hash' order by r.group_name), '[]'::jsonb)
+        from colloquium_rooms r join active_semesters s on s.id=r.semester_id
+        where r.week_number=12) as rooms
+  `);
+  const who = identity ? resolveActor(snapshot.actor as Record<string, unknown> | null) : null;
+  if (snapshot.semester_count !== 1)
+    fail(409, 'course_unavailable');
+  const semester = snapshot.semester as string;
+  const now = new Date(snapshot.now as string);
+  const registered = !!who?.rosterId && who.semesterId === semester;
+  const attempt = snapshot.attempt as Attempt | null;
+  const r = snapshot.room as Room | null;
+  if (input.roomId && !r)
+    fail(404, 'room_not_found');
+  if (r && r.semester_id !== semester)
+    fail(403, 'wrong_semester');
+  if (r && r.week_number !== 12)
+    fail(403, 'invalid_room');
+  const own = attempt && r && attempt.room_id === r.id ? attempt : null;
+  if (r && !own && !snapshot.valid_token)
+    fail(403, 'invalid_room');
+  const room = r ? roomView(r, now) : null;
+  const rooms = registered ? (snapshot.rooms as Room[]).map(r => roomView(r, now)) : [];
+  const resultAvailable = rooms.some(item => item.id === attempt?.room_id && item.state === 'finished');
+  const publishedResults = who?.rosterId && resultAvailable
+    ? await db.transaction(tx => studentResults(tx, semester, 12, who.rosterId))
+    : [];
+  return {
+    serverTime: iso(now), room, authenticated: !!who, registered, rooms,
+    attempt: own ? { id: own.id, submitted: !!own.submitted_at || room?.state === 'finished', answers: own.answers, revisions: own.revisions, revision: own.revision } : null,
+    questions: own && room?.state === 'live' && !own.submitted_at ? publicQuestions(own.question_order, bankFor(r!.bank_version)) : [],
+    results: publishedResults,
+  };
+}
 export async function studentState(session: Session | null, input: unknown = {}): Promise<ColloquiumState> {
   const parsed = z.object({ roomId: z.uuid().optional(), token: z.string().max(256).optional(), weekNumber: z.union([z.literal(7), z.literal(12)]).default(7) }).safeParse(input);
   if (!parsed.success)
     fail(400, 'invalid_request');
   const db = await database();
   await ready(db);
+  if (parsed.data.weekNumber === 12) return studentStateTwo(db, session, parsed.data);
   return db.transaction(async (tx) => {
     const identity = getSessionIdentity(session);
     const who = identity ? await actor(tx, session) : null;
@@ -317,11 +390,9 @@ export async function studentState(session: Session | null, input: unknown = {})
     if (r && !own)
       await validToken(tx, r, parsed.data.token);
     const view = r ? roomView(r, now) : null;
-    const resultAvailable = week === 12
-      ? allRooms.some(item => item.id === attempt?.room_id && roomView(item, now).state === 'finished')
-      : allRooms.some(item => roomView(item, now).state === 'finished');
+    const resultAvailable = allRooms.some(item => roomView(item, now).state === 'finished');
     const publishedResults = registered && resultAvailable
-      ? await studentResults(tx, semester, week, week === 12 ? who?.rosterId : undefined)
+      ? await studentResults(tx, semester, week)
       : [];
     return { serverTime: iso(now), room: view, authenticated: !!who, registered, rooms: registered ? allRooms.map(row => roomView(row as unknown as Room, now)) : [], attempt: own ? { id: own.id, submitted: !!own.submitted_at || view?.state === 'finished', answers: own.answers, revisions: own.revisions, revision: own.revision } : null, questions: own && view?.state === 'live' && !own.submitted_at ? publicQuestions(own.question_order, bankFor(r!.bank_version)) : [], results: publishedResults };
   });
