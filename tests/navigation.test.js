@@ -41,6 +41,16 @@ test('each of fifteen weeks has a home and a consistent submission path',async()
   assert.ok(page.includes('Dorëzo edhe gjatë javës.'),`week ${week}: weekly submission policy missing`);
   assert.ok(page.includes('dorezimet.html'));
   if(week===7 && !JSON.parse(await read('materials/week-07/publication.json')).labsPublished){assert.ok(page.includes('29.10.2026, ora 14:40'));continue;}
+  if(week===12){
+   for(const path of ['prezantimi-ligjerates.html','ushtrimet.html','prezantimi-ushtrimeve.html','demo/']){
+    assert.ok(page.includes(`href="${path}"`),`week 12: missing ${path}`);
+    assert.ok((await read('profesor.html')).includes(`/java-12/${path}`),`professor: missing ${path}`);
+   }
+   const exercises=await read('lendet/2026-2027/mobile/java-12/ushtrimet.html');
+   assert.match(exercises,/id="dorezimi"/);
+   assert.match(exercises,/issues\/new\?template=mobile-submission\.yml&amp;week=Java%2012/);
+   continue;
+  }
   if(week===11){
    for(const path of ['prezantimi-ligjerates.html','ushtrimet.html','prezantimi-ushtrimeve.html','demo.html','ushtrimet.html#dorezimi']){
     assert.ok(page.includes(`href="${path}"`),`week 11: missing ${path}`);

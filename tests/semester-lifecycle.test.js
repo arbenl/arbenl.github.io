@@ -33,13 +33,15 @@ test('all complete site documents have valid resources, fragments and unique IDs
  assert.ok(report.pages>=100);
  assert.deepEqual(report.findings,[]);
 });
-test('unpublished materials are absent from both shared calendars and labelled unavailable',async()=>{
+test('week 12 publication matches both shared calendars and the course hub',async()=>{
+ const {published}=JSON.parse(await read('materials/week-12/publication.json'));
+ const base='/lendet/2026-2027/mobile/java-12/';
  for(const file of ['assets/course-schedule.json','attendance-app/lib/attendance/course-schedule.json']){
   const week=JSON.parse(await read(file)).weeks.find(w=>w.week===12);
-  assert.equal(week.published,false);
-  assert.equal(week.lectureUrl,null);
-  assert.equal(week.labUrl,null);
+  assert.equal(week.published!==false,published);
+  assert.equal(week.lectureUrl,published?base+'prezantimi-ligjerates.html':null);
+  assert.equal(week.labUrl,published?base+'ushtrimet.html':null);
  }
  const article=(await read('lendet/2026-2027/mobile/index.html')).split('id="week-12"')[1].split('</article>')[0];
- assert.ok(article.includes('Materialet ende nuk janë publikuar.'));
+ assert.ok(article.includes(published?'Prezantimi dhe ushtrimet janë publikuar.':'Materialet ende nuk janë publikuar.'));
 });
