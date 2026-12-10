@@ -1,4 +1,4 @@
-import { render, screen, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, cleanup, fireEvent, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { StudentProgress } from "../../components/student-progress";
 import {
@@ -145,6 +145,27 @@ it("opens each week's actual work only from the corresponding student's authenti
   screen.getByRole("heading", { name: "Arta Çela" }).closest<HTMLElement>(".identity-card")!.scrollIntoView = () => {};
   fireEvent.click(screen.getByRole("button", { name: /Dren Test/ }));
   expect(screen.queryByRole("link", { name: "Hap detyrën e Javës 13" })).toBeNull();
+});
+
+it("separates completed and remaining weeks on the student's own card, excluding future weeks", () => {
+  const cards = progressCards({ ...report, viewerRosterId: "1" }, [
+    { githubId: "11", login: "arta", week: 13, number: 48, url: "https://github.com/example/course/issues/48", repositoryUrl: "https://github.com/arta/java13" },
+    { githubId: "11", login: "arta", week: 15, number: 49, url: "https://github.com/example/course/issues/49" },
+  ], [], new Date("2026-12-10T12:00:00Z"));
+  render(<StudentProgress cards={cards} viewerId="1" />);
+  const completed = screen.getByRole("heading", { name: "Javët e dorëzuara (1)" }).nextElementSibling as HTMLElement;
+  const remaining = screen.getByRole("heading", { name: "Javët që të kanë mbetur (12)" }).nextElementSibling as HTMLElement;
+  expect(within(completed).getByRole("link", { name: "Hap detyrën e Javës 13" })).toBeTruthy();
+  expect(within(remaining).getByRole("link", { name: "Java 12 · Materialet" })).toBeTruthy();
+  expect(screen.queryByRole("link", { name: /^Java 15/ })).toBeNull();
+});
+
+it("does not count unverified weeks as remaining when GitHub is unavailable", () => {
+  const cards = progressCards(report, null, [], new Date("2026-12-10T12:00:00Z"));
+  render(<StudentProgress cards={cards} viewerId="1" />);
+  expect(screen.queryByRole("heading", { name: /Javët që të kanë mbetur/ })).toBeNull();
+  expect(screen.getByRole("link", { name: "Java 13 · Materialet" })).toBeTruthy();
+  expect(screen.queryByText("Pa dorëzim të gjetur")).toBeNull();
 });
 
 it("excludes explicitly marked staff test issues from student progress", async () => {

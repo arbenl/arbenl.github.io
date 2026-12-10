@@ -14,6 +14,70 @@ interface StudentProgressProps {
   isStaff?: boolean;
   selfTools?: ReactNode;
 }
+function StudentAssignments({ card, own }: { card: ProgressCard; own: boolean }) {
+  const verified = card.submissionAccess === "available";
+  const completed = card.work.filter((week) => week.submission);
+  const remaining = card.work.filter((week) => week.known && !week.submission);
+  const renderWeeks = (weeks: ProgressCard["work"]) => (
+    <ul className="progress-work">
+      {weeks.map((week) => (
+        <li key={week.week} className={!week.known ? "work-unknown" : week.submission ? "work-done" : "work-missing"}>
+          {week.submission ? (
+            <>
+              <a href={week.submission.url}>Java {week.week} · ✓ Dorëzuar</a>
+              {own && week.repositoryUrl && (
+                <>
+                  <br />
+                  <a href={week.repositoryUrl} aria-label={`Hap detyrën e Javës ${week.week}`}>
+                    Hap detyrën
+                  </a>
+                </>
+              )}
+            </>
+          ) : (
+            <>
+              <a href={`https://arbenl.github.io/lendet/2026-2027/mobile/java-${String(week.week).padStart(2, "0")}/`}>
+                Java {week.week} · Materialet
+              </a>
+              <br />
+              <small>
+                {week.known ? "Pa dorëzim të gjetur" : card.submissionAccess === "unlinked" ? "GitHub i palidhur" : "Dorëzimi nuk mund të verifikohet tani"}
+              </small>
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+
+  return (
+    <section aria-labelledby="student-assignments-heading">
+      <h3 id="student-assignments-heading">{own ? "Detyrat e mia sipas javëve" : "Detyrat sipas javëve"}</h3>
+      {own && verified ? (
+        <>
+          <p>{completed.length} nga {card.work.length} javë të dorëzuara deri sot.</p>
+          <h4>Javët e dorëzuara ({completed.length})</h4>
+          {completed.length ? renderWeeks(completed) : <p>Ende pa dorëzime të gjetura.</p>}
+          <h4>Javët që të kanë mbetur ({remaining.length})</h4>
+          {remaining.length ? renderWeeks(remaining) : (
+            <p>{card.work.length ? "I ke dorëzuar të gjitha javët deri sot." : "Ende nuk ka javë për dorëzim."}</p>
+          )}
+        </>
+      ) : (
+        <>
+          {card.submissionAccess === "unavailable" && (
+            <p role="status">Dorëzimet nga GitHub përkohësisht nuk lexohen. Materialet hapen nga lidhja e secilës javë.</p>
+          )}
+          {own && card.submissionAccess === "unlinked" && (
+            <p>Hape “Lidh GitHub-in dhe repository-n tim” dhe konfirmo të njëjtën llogari GitHub që përdore për dorëzim.</p>
+          )}
+          {renderWeeks(card.work)}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function StudentProgress(props: StudentProgressProps) {
   const viewerId = props.isStaff ? null : props.viewerId;
   return <ProgressRegistry key={`${props.isStaff ? 'staff' : 'student'}:${viewerId ?? ''}`} {...props} viewerId={viewerId} />;
@@ -211,6 +275,7 @@ function ProgressRegistry({
             {current.percentage !== null &&
               `Përqindja tregon ${current.submitted}/${current.work.length} javë të dorëzuara deri sot; nuk është vlerësim i zgjidhjes.`}
           </p>
+          <StudentAssignments card={current} own={!isStaff && current.id === viewerId} />
           <h3>Testet</h3>
           {current.tests === null ? (
             <p role="alert">
@@ -228,54 +293,6 @@ function ProgressRegistry({
             <p>
               Nuk ka rezultat të publikuar për këtë student. Kjo nuk është e
               barabartë me zero pikë.
-            </p>
-          )}
-          <h3>{!isStaff && current.id === viewerId ? "Detyrat e mia sipas javëve" : "Detyrat sipas javëve"}</h3>
-          {current.submissionAccess === "unavailable" && (
-            <p role="status">Dorëzimet nga GitHub përkohësisht nuk lexohen. Materialet hapen nga lidhja e secilës javë.</p>
-          )}
-          <ul className="progress-work">
-            {current.work.map((w) => (
-              <li
-                key={w.week}
-                className={
-                  !w.known
-                    ? "work-unknown"
-                    : w.submission
-                      ? "work-done"
-                      : "work-missing"
-                }
-              >
-                {w.submission ? (
-                  <>
-                    <a href={w.submission.url}>Java {w.week} · ✓ Dorëzuar</a>
-                    {w.repositoryUrl && !isStaff && current.id === viewerId && (
-                      <>
-                        <br />
-                        <a href={w.repositoryUrl} aria-label={`Hap detyrën e Javës ${w.week}`}>
-                          Hap detyrën
-                        </a>
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <a href={`https://arbenl.github.io/lendet/2026-2027/mobile/java-${String(w.week).padStart(2, "0")}/`}>
-                      Java {w.week} · Materialet
-                    </a>
-                    <br />
-                    <small>
-                      {w.known ? "Pa dorëzim të gjetur" : current.submissionAccess === "unlinked" ? "GitHub i palidhur" : "Dorëzimi nuk mund të verifikohet tani"}
-                    </small>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-          {!isStaff && current.id === viewerId && current.submissionAccess === "unlinked" && (
-            <p>
-              Hape “Lidh GitHub-in dhe repository-n tim” dhe konfirmo të
-              njëjtën llogari GitHub që përdore për dorëzim.
             </p>
           )}
           <details>
