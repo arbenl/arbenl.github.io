@@ -1,3 +1,5 @@
+import { GitHubLinkError, parseRepositoryUrl } from "./github-link";
+
 export interface SubmissionIssue {
   number: number;
   title: string;
@@ -14,6 +16,22 @@ export interface WeeklySubmission {
   week: number;
   number: number;
   url: string;
+  repositoryUrl?: string;
+}
+
+function submittedRepository(body: string): string | undefined {
+  const line = body.match(
+    /^### Linku i punës në GitHub[ \t]*\r?\n(?:[ \t]*\r?\n)*([^\r\n]+)/mu,
+  )?.[1].trim();
+  if (!line) return;
+  const value = line.replace(/^<([^>]+)>$/u, "$1").replace(/^\[[^\]]+\]\(([^)]+)\)$/u, "$1");
+  try {
+    const { owner, repo } = parseRepositoryUrl(value);
+    return `https://github.com/${owner}/${repo}`;
+  } catch (error) {
+    if (!(error instanceof GitHubLinkError)) throw error;
+    return;
+  }
 }
 
 export function parseSubmissions(
@@ -46,6 +64,7 @@ export function parseSubmissions(
         week,
         number: issue.number,
         url: issue.html_url,
+        repositoryUrl: submittedRepository(body),
       });
     }
   }

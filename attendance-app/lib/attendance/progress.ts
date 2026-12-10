@@ -60,16 +60,19 @@ export function progressCards(
       : submissions === null
         ? "unavailable"
         : "available";
-    const work = weeks.map((week) => ({
-      week,
-      submission:
-        submissions === null || !student.githubId
-          ? null
-          : (submissions.find(
-              (s) => s.githubId === student.githubId && s.week === week,
-            ) ?? null),
-      known: submissionAccess === "available",
-    }));
+    const work = weeks.map((week) => {
+      const submission = submissionAccess === "available"
+        ? submissions?.find((item) => item.githubId === student.githubId && item.week === week)
+        : undefined;
+      return {
+        week,
+        submission: submission ? { url: submission.url } : null,
+        known: submissionAccess === "available",
+        repositoryUrl: student.rosterId === report.viewerRosterId
+          ? submission?.repositoryUrl ?? null
+          : null,
+      };
+    });
     const submitted = work.filter((w) => w.submission).length;
     return {
       id: student.rosterId,

@@ -128,6 +128,25 @@ it("keeps the matching Week 13 submission link on the student's own card and lin
   expect(view.getAllByText("GitHub i palidhur").length).toBeGreaterThan(0);
 });
 
+it("opens each week's actual work only from the corresponding student's authenticated card", () => {
+  const activeReport = {
+    ...report,
+    viewerRosterId: "1",
+    students: [report.students[0], { ...report.students[1], githubId: "12" }],
+  };
+  const cards = progressCards(activeReport, [
+    { githubId: "11", login: "arta", week: 13, number: 48, url: "https://github.com/example/course/issues/48", repositoryUrl: "https://github.com/arta/java13" },
+    { githubId: "12", login: "dren", week: 13, number: 49, url: "https://github.com/example/course/issues/49", repositoryUrl: "https://github.com/dren/java13" },
+  ], [], new Date("2026-12-10T12:00:00Z"));
+  render(<StudentProgress cards={cards} viewerId="1" />);
+  expect(screen.getByRole("link", { name: "Hap detyrën e Javës 13" }).getAttribute("href"))
+    .toBe("https://github.com/arta/java13");
+  expect(JSON.stringify(cards[1])).not.toContain("https://github.com/dren/java13");
+  screen.getByRole("heading", { name: "Arta Çela" }).closest<HTMLElement>(".identity-card")!.scrollIntoView = () => {};
+  fireEvent.click(screen.getByRole("button", { name: /Dren Test/ }));
+  expect(screen.queryByRole("link", { name: "Hap detyrën e Javës 13" })).toBeNull();
+});
+
 it("excludes explicitly marked staff test issues from student progress", async () => {
   const { parseSubmissions } = await import("../../lib/attendance/submissions");
   expect(

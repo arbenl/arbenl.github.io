@@ -230,7 +230,7 @@ function ProgressRegistry({
               barabartë me zero pikë.
             </p>
           )}
-          <h3>Detyrat sipas javëve</h3>
+          <h3>{!isStaff && current.id === viewerId ? "Detyrat e mia sipas javëve" : "Detyrat sipas javëve"}</h3>
           {current.submissionAccess === "unavailable" && (
             <p role="status">Dorëzimet nga GitHub përkohësisht nuk lexohen. Materialet hapen nga lidhja e secilës javë.</p>
           )}
@@ -247,7 +247,17 @@ function ProgressRegistry({
                 }
               >
                 {w.submission ? (
-                  <a href={w.submission.url}>Java {w.week} · ✓ Dorëzuar</a>
+                  <>
+                    <a href={w.submission.url}>Java {w.week} · ✓ Dorëzuar</a>
+                    {w.repositoryUrl && !isStaff && current.id === viewerId && (
+                      <>
+                        <br />
+                        <a href={w.repositoryUrl} aria-label={`Hap detyrën e Javës ${w.week}`}>
+                          Hap detyrën
+                        </a>
+                      </>
+                    )}
+                  </>
                 ) : (
                   <>
                     <a href={`https://arbenl.github.io/lendet/2026-2027/mobile/java-${String(w.week).padStart(2, "0")}/`}>

@@ -44,6 +44,18 @@ describe("weekly submissions", () => {
       ["200", 3, 6],
     ]);
   });
+  it("reads the work URL from that week's submission form and keeps the issue if the URL is untrusted", () => {
+    const work = issue(13, 13);
+    const [valid, invalid] = parseSubmissions([
+      { ...work, body: work.body!.replace("https://github.com/student/project", "[RideShare](https://github.com/student/java13.git)") },
+      { ...issue(14, 12), body: issue(14, 12).body!.replace("https://github.com/student/project", "https://github.com.evil.test/student/project") },
+    ]);
+    expect(valid).toMatchObject({
+      week: 13, githubId: "100", url: work.html_url, repositoryUrl: "https://github.com/student/java13",
+    });
+    expect(invalid).toMatchObject({ week: 12, url: issue(14, 12).html_url });
+    expect(invalid.repositoryUrl).toBeUndefined();
+  });
   it("reads all pages including closed issues, with more than 30 authors", async () => {
     const fetchMock = vi
       .spyOn(globalThis, "fetch")
