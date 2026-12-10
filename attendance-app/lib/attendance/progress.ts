@@ -55,6 +55,11 @@ export function progressCards(
         .filter((p) => sessions.get(p.sessionId)?.kind === "lab")
         .map((p) => p.sessionId),
     ).size;
+    const submissionAccess = !student.githubId
+      ? "unlinked"
+      : submissions === null
+        ? "unavailable"
+        : "available";
     const work = weeks.map((week) => ({
       week,
       submission:
@@ -63,7 +68,7 @@ export function progressCards(
           : (submissions.find(
               (s) => s.githubId === student.githubId && s.week === week,
             ) ?? null),
-      known: submissions !== null && !!student.githubId,
+      known: submissionAccess === "available",
     }));
     const submitted = work.filter((w) => w.submission).length;
     return {
@@ -94,6 +99,7 @@ export function progressCards(
       lab,
       total: lecture + lab,
       work,
+      submissionAccess,
       percentage:
         submissions === null || !student.githubId || !weeks.length
           ? null

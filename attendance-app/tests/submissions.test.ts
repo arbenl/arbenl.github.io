@@ -16,7 +16,10 @@ function issue(number: number, week = 3, userId = 100): SubmissionIssue {
     user: { id: userId, login: `student${userId}` },
   };
 }
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 describe("weekly submissions", () => {
   it("deduplicates by stable author ID and week, retains latest link, and supports the previous week 2 form", () => {
     const legacy = {
@@ -60,6 +63,22 @@ describe("weekly submissions", () => {
       "https://api.github.com/repos/arbenl/arbenl-mobile-assignments-2026-2027/issues?state=all",
     );
     expect(fetchMock.mock.calls[1][0]).toContain("page=2");
+  });
+  it("reads the public submission repository using server OAuth credentials when configured", async () => {
+    vi.stubEnv("GITHUB_ID", "test-course-client");
+    vi.stubEnv("GITHUB_SECRET", "test-course-secret");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify([issue(1, 13)])),
+    );
+    expect(await loadSubmissions()).toMatchObject([{ week: 13, githubId: "100" }]);
+    expect(fetchMock.mock.calls[0][0]).toMatch(/^https:\/\/api\.github\.com\/repos\//);
+    expect(fetchMock.mock.calls[0][1]).toMatchObject({
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Basic ${Buffer.from("test-course-client:test-course-secret").toString("base64")}`,
+      },
+      redirect: "error",
+    });
   });
   it("fails the whole read when a later page is unavailable, rather than reporting missing work", async () => {
     vi.spyOn(globalThis, "fetch")

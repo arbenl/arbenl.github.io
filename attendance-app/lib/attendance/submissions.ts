@@ -88,17 +88,24 @@ export async function loadSubmissions(
   students: SubmissionAccountMapping[] = [],
 ): Promise<WeeklySubmission[]> {
   const issues: SubmissionIssue[] = [];
+  const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
+  const { GITHUB_ID, GITHUB_SECRET } = process.env;
+  // Use the server's OAuth app to read the public repository under its own quota.
+  if (GITHUB_ID && GITHUB_SECRET) {
+    headers.Authorization = `Basic ${Buffer.from(`${GITHUB_ID}:${GITHUB_SECRET}`).toString("base64")}`;
+  }
   // Read every page, including closed submissions. Never treat a failed page as no work.
   for (let page = 1; page <= 50; page += 1) {
     const response = await fetch(
       `https://api.github.com/repos/arbenl/arbenl-mobile-assignments-2026-2027/issues?state=all&since=2026-09-01T00:00:00Z&per_page=100&page=${page}`,
       {
-        headers: { Accept: "application/vnd.github+json" },
+        headers,
+        redirect: "error",
         next: { revalidate: 300 },
         signal: AbortSignal.timeout(15_000),
       },
     );
-    if (!response.ok) throw new Error("Submissions could not be loaded");
+    if (!response.ok) throw new Error(`Submissions could not be loaded (GitHub HTTP ${response.status})`);
     const batch = (await response.json()) as SubmissionIssue[];
     issues.push(...batch);
     if (!response.headers.get("link")?.includes('rel="next"'))

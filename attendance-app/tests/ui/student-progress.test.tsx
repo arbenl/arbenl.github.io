@@ -114,6 +114,20 @@ it("does not mark unavailable data or unlinked profiles red", () => {
   expect(screen.getAllByText(/E panjohur/).length).toBeGreaterThan(0);
 });
 
+it("keeps the matching Week 13 submission link on the student's own card and links materials if identity is unlinked", () => {
+  const issueUrl = "https://github.com/example/course/issues/133";
+  const cards = progressCards(report, [
+    { githubId: "11", login: "arta", week: 13, number: 133, url: issueUrl },
+  ], [], new Date("2026-12-10T12:00:00Z"));
+  const view = render(<StudentProgress cards={cards} viewerId="1" />);
+  expect(view.getByRole("link", { name: "Java 13 · ✓ Dorëzuar" }).getAttribute("href")).toBe(issueUrl);
+  view.rerender(<StudentProgress cards={cards} viewerId="2" />);
+  expect(view.queryByRole("link", { name: "Java 13 · ✓ Dorëzuar" })).toBeNull();
+  expect(view.getByRole("link", { name: "Java 13 · Materialet" }).getAttribute("href"))
+    .toBe("https://arbenl.github.io/lendet/2026-2027/mobile/java-13/");
+  expect(view.getAllByText("GitHub i palidhur").length).toBeGreaterThan(0);
+});
+
 it("excludes explicitly marked staff test issues from student progress", async () => {
   const { parseSubmissions } = await import("../../lib/attendance/submissions");
   expect(

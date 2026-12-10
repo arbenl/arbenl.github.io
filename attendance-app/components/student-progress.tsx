@@ -196,17 +196,20 @@ function ProgressRegistry({
             <div>
               <dt>Detyra të dorëzuara</dt>
               <dd>
-                {current.percentage === null
-                  ? "E panjohur"
-                  : `${current.percentage}%`}
+                {current.submissionAccess === "unlinked"
+                  ? "GitHub i palidhur"
+                  : current.submissionAccess === "unavailable"
+                    ? "Përkohësisht pa të dhëna"
+                    : current.percentage === null
+                      ? "Ende pa detyra"
+                      : `${current.percentage}%`}
               </dd>
             </div>
           </dl>
           <p>
             Numërohen check-in-et me status “i pranishëm”.{" "}
-            {current.percentage === null
-              ? "Dorëzimet nuk mund të përcaktohen për këtë profil."
-              : `Përqindja tregon ${current.submitted}/${current.work.length} javë të dorëzuara deri sot; nuk është vlerësim i zgjidhjes.`}
+            {current.percentage !== null &&
+              `Përqindja tregon ${current.submitted}/${current.work.length} javë të dorëzuara deri sot; nuk është vlerësim i zgjidhjes.`}
           </p>
           <h3>Testet</h3>
           {current.tests === null ? (
@@ -228,6 +231,9 @@ function ProgressRegistry({
             </p>
           )}
           <h3>Detyrat sipas javëve</h3>
+          {current.submissionAccess === "unavailable" && (
+            <p role="status">Dorëzimet nga GitHub përkohësisht nuk lexohen. Materialet hapen nga lidhja e secilës javë.</p>
+          )}
           <ul className="progress-work">
             {current.work.map((w) => (
               <li
@@ -244,16 +250,22 @@ function ProgressRegistry({
                   <a href={w.submission.url}>Java {w.week} · ✓ Dorëzuar</a>
                 ) : (
                   <>
-                    Java {w.week} · {w.known ? "✕ Pa dorëzim" : "? E panjohur"}
+                    <a href={`https://arbenl.github.io/lendet/2026-2027/mobile/java-${String(w.week).padStart(2, "0")}/`}>
+                      Java {w.week} · Materialet
+                    </a>
+                    <br />
+                    <small>
+                      {w.known ? "Pa dorëzim të gjetur" : current.submissionAccess === "unlinked" ? "GitHub i palidhur" : "Dorëzimi nuk mund të verifikohet tani"}
+                    </small>
                   </>
                 )}
               </li>
             ))}
           </ul>
-          {!current.linked && (
+          {!isStaff && current.id === viewerId && current.submissionAccess === "unlinked" && (
             <p>
-              Për t’i njohur dorëzimet, hap “Lidh GitHub-in dhe repository-n
-              tim” në kartën tënde dhe konfirmo llogarinë që përdor për detyrat.
+              Hape “Lidh GitHub-in dhe repository-n tim” dhe konfirmo të
+              njëjtën llogari GitHub që përdore për dorëzim.
             </p>
           )}
           <details>
