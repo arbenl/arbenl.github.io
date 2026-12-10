@@ -1,23 +1,42 @@
-# RideShare — Java 13
+# RideShare · Java 13
 
-## Çfarë ndërtova
-[PLOTËSO] Përshkruaj ndryshimin e kësaj jave me fjalët e tua.
+## Pika e nisjes
 
-## Provat që bëra
-### Prova 1: Butonat dhe fushat përdoren në telefon pa zmadhim.
-[PLOTËSO] Hapat, rezultati i pritur dhe çfarë ndodhi.
+- Faqja dhe skenari fiktiv:
+- Pajisja ose emulimi, gjerësia, shfletuesi dhe versioni:
+- Mënyra e nisjes, profili i rrjetit dhe gjendja e cache-it:
+- Problemi që pashë dhe çfarë parashikova:
 
-### Prova 2: Fokusi i tastierës është i dukshëm.
-[PLOTËSO] Hapat, rezultati i pritur dhe çfarë ndodhi.
+## Matjet
 
-### Prova 3: Raporti krahason matjen para dhe pas ndryshimit.
-[PLOTËSO] Hapat, rezultati i pritur dhe çfarë ndodhi.
+Përdor të njëjtën metrikë me të njëjtën njësi dhe kushtet e mësipërme.
 
-## Ku gjendet puna
-[PLOTËSO] Shëno skedarët kryesorë dhe linkun e demonstrimit nëse është publikuar.
+| Versioni | Commit | Metrika / njësia | Matja 1 | Matja 2 | Matja 3 | Mediana |
+| --- | --- | --- | --- | --- | --- | --- |
+| Para | | | | | | |
+| Pas | | | | | | |
 
-## Çfarë mbetet për përmirësim
-[PLOTËSO] Një kufizim ose gabim që vure re dhe hapi i ardhshëm.
+## Ndryshimi
 
-## Ndihma nga AI (Artificial Intelligence – inteligjencë artificiale)
-[PLOTËSO] Çfarë ndihme more dhe çfarë verifikove vetë, ose: Nuk përdora AI.
+- Çfarë ndryshova dhe në cilin skedar:
+- Çfarë tregojnë matjet dhe çfarë mund të ketë ndikuar në to:
+- Lidhja e provës ose e pamjes pa të dhëna personale:
+
+## Rasti 1 · Lista mbërrin më shpejt
+
+- Filtri që provova dhe detajet që u hapën:
+
+## Rasti 2 · Pamja mbetet e qëndrueshme
+
+- Pamja në telefon dhe çfarë ndodhi me butonin gjatë ngarkimit:
+
+## Rasti 3 · Optimizimi ruan saktësinë
+
+- Kërkesa fiktive dhe numri i vendeve para/pas pranimit:
+- Çfarë ndodhi kur riprovova veprimin dhe kur hapa një llogari tjetër:
+- Çfarë dështoi ose mbeti pa provuar:
+
+## Dorëzimi
+
+- Lidhja e Issue-t, pasi ta hapësh:
+- Çfarë korrigjova, nëse kërkoi korrigjim kontrolli:
