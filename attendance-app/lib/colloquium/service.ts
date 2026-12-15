@@ -295,7 +295,7 @@ export async function results(session: Session | null, week: ColloquiumWeek = 7)
     semester = await currentSemester(db);
     if (who.semesterId !== semester)
       fail(403, 'wrong_semester');
-    if (week === 12) ownRosterId = who.rosterId;
+    ownRosterId = who.rosterId;
   }
   return db.transaction(tx => studentResults(tx, semester, week, ownRosterId));
 }
@@ -391,8 +391,8 @@ export async function studentState(session: Session | null, input: unknown = {})
       await validToken(tx, r, parsed.data.token);
     const view = r ? roomView(r, now) : null;
     const resultAvailable = allRooms.some(item => roomView(item, now).state === 'finished');
-    const publishedResults = registered && resultAvailable
-      ? await studentResults(tx, semester, week)
+    const publishedResults = registered && who?.rosterId && resultAvailable
+      ? await studentResults(tx, semester, week, who.rosterId)
       : [];
     return { serverTime: iso(now), room: view, authenticated: !!who, registered, rooms: registered ? allRooms.map(row => roomView(row as unknown as Room, now)) : [], attempt: own ? { id: own.id, submitted: !!own.submitted_at || view?.state === 'finished', answers: own.answers, revisions: own.revisions, revision: own.revision } : null, questions: own && view?.state === 'live' && !own.submitted_at ? publicQuestions(own.question_order, bankFor(r!.bank_version)) : [], results: publishedResults };
   });
@@ -489,7 +489,7 @@ export async function progressResults(session: Session | null) {
     rosterId = (await actor(db, session)).rosterId;
     if (!rosterId) fail(403, 'registration_required');
   }
-  const secondTestScope = rosterId ? sql`and (a.week_number=7 or a.roster_id=${rosterId})` : sql``;
+  const secondTestScope = rosterId ? sql`and a.roster_id=${rosterId}` : sql``;
   const rows = await db.execute(sql`select a.roster_id,a.week_number,a.score from colloquium_attempts a join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester} and c.deadline<=clock_timestamp() and a.score is not null ${secondTestScope}`);
   return rows.map(row => ({rosterId:String(row.roster_id),week:Number(row.week_number),score:Number(row.score),maxScore:10}));
 }

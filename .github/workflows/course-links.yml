@@ -1,0 +1,19 @@
+name: Weekly course links
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 scripts/audit-site-links.py > "$RUNNER_TEMP/links.json"
+          jq -e '.findings | length == 0 or error("Broken course links")' "$RUNNER_TEMP/links.json" || { jq .findings "$RUNNER_TEMP/links.json"; exit 1; }
+      - run: |
+          for route in student progress staff staff/piket; do
+            curl -fsSL --retry 2 --max-time 30 "https://aab-mobile-attendance.vercel.app/$route" -o /dev/null
+          done

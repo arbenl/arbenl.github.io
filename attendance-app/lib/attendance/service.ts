@@ -1604,11 +1604,11 @@ async function getCourseActivityReport(session: Session | null) {
       inArray(classSessions.state, ["open", "closed"])));
   const {getSubmissionAccounts}=await import('./submission-accounts');
   const submissionAccounts=await getSubmissionAccounts(semester.id);
-  const mappedStudents=students.filter(s=>s.githubId!==getEnv().PROFESSOR_GITHUB_ID).map(student=>{
+  const mappedStudents=students.filter(s=>s.githubId!==getEnv().PROFESSOR_GITHUB_ID && (isProfessor || s.rosterId===membership?.id)).map(student=>{
     const accounts=submissionAccounts.filter(a=>a.rosterId===student.rosterId);
     return {...student,loginGithubId:student.githubId,githubId:student.githubId??accounts[0]?.githubId??null,submissionGithubIds:accounts.map(a=>a.githubId),submissionLogins:accounts.map(a=>a.login)};
   });
-  return { viewerIsStaff:isProfessor, viewerRosterId: isProfessor ? null : membership?.id ?? null, students: mappedStudents.sort((a, b) => a.fullName.localeCompare(b.fullName, "sq", { sensitivity: "base" })), sessions, present };
+  return { viewerIsStaff:isProfessor, viewerRosterId: isProfessor ? null : membership?.id ?? null, students: mappedStudents.sort((a, b) => a.fullName.localeCompare(b.fullName, "sq", { sensitivity: "base" })), sessions, present: isProfessor ? present : present.filter(p=>p.rosterId===membership?.id) };
 }
 
 async function getWeeklyAttendanceReport(session: Session | null) {

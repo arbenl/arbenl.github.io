@@ -47,8 +47,7 @@ export default async function ProgressPage({
           {session?.user && <SwitchAccount />}
           <p><Link href="/staff">Jam profesor · Hap panelin →</Link></p>
           <p>
-            Karta dhe regjistri hapen nga studentët e regjistruar në këtë lëndë
-            dhe profesori.
+            Studentët e regjistruar shohin kartën e tyre. Regjistri i plotë hapet vetëm nga profesori.
           </p>
           <p>
             Nëse je regjistruar fillimisht me QR dhe email, lidh GitHub-in një
@@ -81,7 +80,7 @@ export default async function ProgressPage({
         <h1>
           {report.viewerIsStaff
             ? "Regjistri i studentëve · Profesori Arben"
-            : "Karta e studentit dhe regjistri i klasës"}
+            : "Karta ime"}
         </h1>
         <p>
           Hyrë si:{" "}

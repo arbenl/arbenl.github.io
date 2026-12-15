@@ -111,6 +111,7 @@ export async function loadSubmissions(
 export async function loadGradedWork(){
  const all=await fetchIssues();
  const accepted=all.filter(i=>{
+ if(String(i.user.id)===process.env.PROFESSOR_GITHUB_ID || /^\[MOBILE DORËZIM\] TEST TEKNIK\b/iu.test(i.title))return false;
  if(!/^\[MOBILE (?:DORËZIM|J02)\]/u.test(i.title))return false;
  const repo=submittedRepository(i.body??"");
  return repo?.split("/")[3]?.toLowerCase()===i.user.login.toLowerCase();

@@ -2106,7 +2106,10 @@ describe("shared class activity report and large QR classes", () => {
     expect(live.total).toBe(80);
     expect(live.entries).toHaveLength(80);
     const report = await attendanceService.getCourseActivityReport(sessionFor("1001", "load-student-1"));
-    expect(report.present).toHaveLength(80);
+    expect(report.present).toHaveLength(1);
+    expect(report.students).toHaveLength(1);
+    expect(report.present[0].rosterId).toBe(report.viewerRosterId);
+    expect((await attendanceService.getCourseActivityReport(professor)).present).toHaveLength(80);
   }, 30_000);
 });
 

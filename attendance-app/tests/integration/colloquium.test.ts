@@ -116,7 +116,8 @@ it('supports 70 concurrent students behind campus NAT, duplicatejoins, independe
   }));
   expect((await sql`select count(*)::int as n from colloquium_attempts where revision=10`)[0].n).toBe(70);
   await expire(r.id);
-  const output = await results(people[0].session);
+  expect(await results(people[0].session)).toHaveLength(1);
+  const output = await results(professor);
   expect(output).toHaveLength(70);
   expect(output.map(x => x.fullName)).toEqual(output.map(x => x.fullName).sort((a, b) => a.localeCompare(b, 'sq', { sensitivity: 'base' })));
   expect(JSON.stringify(output)).not.toMatch(/email|student_id|roster/i);
@@ -201,10 +202,10 @@ it('serializes concurrent cold instructor schema setup without public DDL',async
  await expect(studentState(null,{})).rejects.toMatchObject({code:'colloquium_unavailable'});
  const states=await Promise.all([openLobby(professor,{groupName:'G1'}),openLobby(professor,{groupName:'G2'}),staffState(professor)]);expect(states).toHaveLength(3);expect((await staffState(professor)).rooms).toHaveLength(2);expect(await sql`select id from users`).toHaveLength(1);
 });
-it('publishes both groups under concurrent state and late-submit reads without lock-order cycles',async()=>{
+it('isolates individual results across groups during concurrent state and late-submit reads',async()=>{
  const one=await lobby(),two=await lobby('G2');const people=await Promise.all(Array.from({length:8},async(_,i)=>{const room=i%2?one:two;const p=await enroll(room.token,100+i);await joinRoom(p.session,{roomId:room.id,token:room.token});return {...p,room};}));
  await startRoom(professor,one.id);await startRoom(professor,two.id);await expire(one.id);await expire(two.id);
- const responses=await Promise.all(people.map(({session,room},i)=>i%2?submitAttempt(session,{roomId:room.id,revision:0}):studentState(session,{roomId:room.id})));expect(responses.every(r=>r.results.length===8)).toBe(true);expect(await results(people[0].session)).toHaveLength(8);
+ const responses=await Promise.all(people.map(({session,room},i)=>i%2?submitAttempt(session,{roomId:room.id,revision:0}):studentState(session,{roomId:room.id})));expect(responses.every(r=>r.results.length===1)).toBe(true);expect(await results(people[0].session)).toHaveLength(1);expect(await results(professor)).toHaveLength(8);
 },30000);
 it.each(['answer', 'submit'] as const)('denies %s mutation from another-semester classroom session for the same canonical user', async action => {
   const room = await lobby();

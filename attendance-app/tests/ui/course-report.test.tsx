@@ -10,7 +10,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); vi.useRealTimers(); });
 
 describe("shared weekly course report", () => {
   it("renders 80 students, confirmed attendance and submissions without private profile fields", async () => {
-    mocks.report.mockResolvedValue({ students: Array.from({length:80}, (_,i) => ({rosterId:String(i), fullName:`Student ${i+1}`, groupName:"G1", githubId:String(1000+i)})), sessions:[{id:"lecture",week:3,kind:"lecture",groupName:"G1",title:"Lecture",state:"closed"}], present:[{rosterId:"0",sessionId:"lecture"}] });
+    mocks.report.mockResolvedValue({ viewerIsStaff:true, students: Array.from({length:80}, (_,i) => ({rosterId:String(i), fullName:`Student ${i+1}`, groupName:"G1", githubId:String(1000+i)})), sessions:[{id:"lecture",week:3,kind:"lecture",groupName:"G1",title:"Lecture",state:"closed"}], present:[{rosterId:"0",sessionId:"lecture"}] });
     mocks.submissions.mockResolvedValue([{githubId:"1000",login:"student",week:3,number:50,url:"https://github.com/arbenl/arbenl-mobile-assignments-2026-2027/issues/50"}, {githubId:"9000",login:"unlinked",week:3,number:51,url:"https://github.com/arbenl/arbenl-mobile-assignments-2026-2027/issues/51"}]);
     render(await CourseReportPage({searchParams:Promise.resolve({week:"3"})}));
     expect(screen.getAllByRole("row")).toHaveLength(81);
@@ -56,4 +56,11 @@ describe("shared weekly course report", () => {
     expect(screen.getByText('Profili pa lidhje GitHub')).toBeTruthy();
     expect(screen.queryByText('0%')).toBeNull();
   });
+});
+it("keeps other students' unassigned GitHub submissions out of a student report",async()=>{
+ mocks.report.mockResolvedValue({viewerIsStaff:false,viewerRosterId:"1",students:[{rosterId:"1",fullName:"Test One",githubId:"111",groupName:"G1"}],sessions:[],present:[]});
+ mocks.submissions.mockResolvedValue([{githubId:"222",week:3,number:10,login:"someone-else",url:"https://github.com/example"}]);
+ render(await CourseReportPage({searchParams:Promise.resolve({week:"3"})}));
+ expect(screen.queryByText(/someone-else/)).toBeNull();
+ expect(screen.getByText('Test One')).toBeTruthy();
 });
