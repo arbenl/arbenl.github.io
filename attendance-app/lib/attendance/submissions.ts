@@ -128,8 +128,9 @@ async function fetchIssues(){
     headers.Authorization = `Basic ${Buffer.from(`${GITHUB_ID}:${GITHUB_SECRET}`).toString("base64")}`;
   }
   // Read every page, including closed submissions. Never treat a failed page as no work.
+  let cursor = "";
   for (let page = 1; page <= 50; page += 1) {
-    const url=`https://api.github.com/repos/arbenl/arbenl-mobile-assignments-2026-2027/issues?state=all&since=2026-09-01T00:00:00Z&sort=created&direction=asc&per_page=100&page=${page}`;
+    const url=`https://api.github.com/repos/arbenl/arbenl-mobile-assignments-2026-2027/issues?state=all&since=2026-09-01T00:00:00Z&sort=created&direction=asc&per_page=100&page=${page}${cursor}`;
     let response = await fetch(url,
       {
         headers,
@@ -145,8 +146,12 @@ async function fetchIssues(){
     if (!response.ok) throw new Error(`Submissions could not be loaded (GitHub HTTP ${response.status})`);
     const batch = (await response.json()) as SubmissionIssue[];
     issues.push(...batch);
-    if (!response.headers.get("link")?.includes('rel="next"'))
-      return issues;
+    const next = response.headers.get("link")?.match(/<([^>]+)>;\s*rel="next"/)?.[1];
+    if (!next) return issues;
+    // GitHub requires its continuation cursor beyond 1,000 records. Keep the
+    // authenticated destination fixed; only copy the opaque pagination field.
+    const after = new URL(next).searchParams.get("after");
+    cursor = after ? "&after=" + encodeURIComponent(after) : "";
   }
   throw new Error("Submission pagination exceeded the supported range");
 }

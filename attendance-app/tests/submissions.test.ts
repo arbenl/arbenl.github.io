@@ -144,3 +144,11 @@ it("maps teacher-verified submission accounts to the existing profile and dedupl
     ]),
   ).toThrow("Ambiguous");
 });
+
+it("preserves the opaque GitHub cursor past the offset limit and keeps the repository URL fixed",async()=>{
+ const fetcher=vi.spyOn(globalThis,'fetch').mockResolvedValueOnce(Response.json([issue(11)],{headers:{link:'<https://api.github.com/repositories/123/issues?page=2&after=abc%2B%3D>; rel="next"'}})).mockResolvedValueOnce(Response.json([issue(12,5)]));
+ expect(await loadSubmissions()).toHaveLength(2);
+ const target=new URL(String(fetcher.mock.calls[1][0]));
+ expect(target.pathname).toBe('/repos/arbenl/arbenl-mobile-assignments-2026-2027/issues');
+ expect(target.searchParams.get('after')).toBe('abc+=');
+});
