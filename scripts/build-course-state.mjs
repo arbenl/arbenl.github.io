@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile, writeFile, access } from 'node:fs/promises';
 const base = 'lendet/2026-2027/mobile';
 const plan = JSON.parse(await readFile('grading/course-plan.json','utf8'));
@@ -33,7 +34,11 @@ for (const week of weeks) {
 }
 const focus='<section class="notice course-focus" id="course-focus" aria-labelledby="course-focus-title"><h2 id="course-focus-title">Ora e radhës</h2><p data-course-focus-status>Datat dhe materialet e secilës javë i gjen në kalendarin më poshtë.</p><div class="actions" data-course-focus-actions></div></section>';
 hub=hub.replace('<div id="next-class"></div>',focus);
-hub=hub.replace('</head>','<link rel="stylesheet" href="/assets/mobile-hub.css"><script type="module" src="/assets/course-focus.mjs"></script></head>');
+async function assetUrl(file) {
+  const version=createHash('sha256').update(await readFile('assets/'+file)).digest('hex').slice(0,12);
+  return `/assets/${file}?v=${version}`;
+}
+hub=hub.replace('</head>',`<link rel="stylesheet" href="${await assetUrl('mobile-hub.css')}"><script type="module" src="${await assetUrl('course-focus.mjs')}"></script></head>`);
 for (const week of weeks) {
   const links = [[week.lectureUrl, 'Ligjërata'], [week.labUrl, 'Ushtrimet']]
     .filter(([url]) => url)
