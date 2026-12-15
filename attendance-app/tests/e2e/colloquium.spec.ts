@@ -106,7 +106,7 @@ for (const width of [320, 375, 430]) {
   } finally { await context.close(); }
  });
 }
-test('remembered canonical profile enters directly and results sort names after deadline', async ({ browser, page: professor }) => {
+test('remembered profile enters directly and only staff see both results after deadline', async ({ browser, page: professor }) => {
  const link = await setup(professor);
  const first = await browser.newContext({ viewport: { width: 375, height: 812 } });
  const second = await browser.newContext({ viewport: { width: 375, height: 812 } });
@@ -123,7 +123,8 @@ test('remembered canonical profile enters directly and results sort names after 
   await arta.getByRole('radio').first().check();
   await expect(arta.getByText('Të gjitha përgjigjet u ruajtën')).toBeVisible();
   await sql`update colloquium_rooms set started_at = now() - interval '601 seconds', deadline = now() - interval '1 second' where group_name = 'G1'`;
-  await expect(arta.getByRole('rowheader')).toHaveText(['Arta Test', 'Besa Test']);
+  await expect(arta.getByRole('rowheader')).toHaveText(['Arta Test']);
+  await expect(besa.getByRole('rowheader')).toHaveText(['Besa Test']);
   expect((await api(arta, '/api/colloquium/results')).body.every((row: object) => Object.keys(row).sort().join(',') === 'fullName,groupName,score')).toBe(true);
   // A broken group request must not prevent the independent real results read.
   await professor.route('**/api/staff/colloquium', route => route.abort());
