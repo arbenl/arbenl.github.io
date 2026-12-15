@@ -23,6 +23,18 @@ it("retains non-submitters, stores revisions, and rejects conflicting saves and 
     await db`insert into roster(semester_id,student_id,full_name,group_name) values(${s.id},'TEST-1','Test Student','G1') returning id`;
   const [before] = await readRoster(staff);
   expect(before.accounts).toEqual([]);
+  expect(before.attendance?.suggested).toBeNull();
+  const [session] =
+    await db`insert into class_sessions(semester_id,week_number,kind,group_name,title,state,created_by)
+    values(${s.id},3,'lecture','G2','Lecture','closed',${u.id}) returning id`;
+  await db`insert into attendance_records(session_id,roster_id,status,scanned_at)
+    values(${session.id},${r.id},'present',now())`;
+  expect((await readRoster(staff))[0].attendance).toMatchObject({
+    present: 1,
+    held: 1,
+    lecture: { present: 1 },
+    suggested: 10,
+  });
   expect(await saveMarks(staff, r.id, 0, [0, 9, null, 36.5])).toBe(true);
   expect(await saveMarks(staff, r.id, 0, [9, 9, 9, 9])).toBe(false);
   expect((await readRoster(staff))[0]).toMatchObject({

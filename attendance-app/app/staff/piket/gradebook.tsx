@@ -22,6 +22,7 @@ const filters = [
   "Emra të përsëritur",
   "Për verifikim",
   "Indekse të ngjashme",
+  "Pa prani të konfirmuar",
 ];
 function csvCell(v: unknown) {
   const s = String(v ?? "")
@@ -85,6 +86,7 @@ export default function Gradebook() {
         rows.some((o) => o.id !== r.id && o.name === r.name),
         !r.verified,
         r.similarIndex,
+        r.attendance?.present === 0,
       ][filter] &&
       [r.name, r.login, r.index, r.group]
         .join(" ")
@@ -98,6 +100,13 @@ export default function Gradebook() {
         "Grupi",
         "Indeksi",
         "GitHub",
+        "Prani të konfirmuara",
+        "Ligjërata të ndjekura",
+        "Ligjërata të evidentuara",
+        "Ushtrime të ndjekura",
+        "Ushtrime të evidentuara",
+        "Vijueshmëria automatike /10",
+        "Burimi i pikëve të vijueshmërisë",
         ...gradedWeeks.map((w) => "Java " + w),
         "Ushtrime",
         ...categories,
@@ -109,6 +118,17 @@ export default function Gradebook() {
         r.group,
         r.index,
         r.login,
+        r.attendance?.confirmations,
+        r.attendance?.lecture.present,
+        r.attendance?.lecture.held,
+        r.attendance?.lab.present,
+        r.attendance?.lab.held,
+        r.attendance?.suggested,
+        r.manual[2] != null
+          ? "Profesor"
+          : r.attendance?.held
+            ? "Automatik"
+            : "Pa evidencë",
         ...gradedWeeks.map((w) =>
           r.lab === null ? null : r.issues[w] ? 3 : 0,
         ),
@@ -134,6 +154,16 @@ export default function Gradebook() {
     const values = new FormData(form);
     const marks: Values = limits.map((_, i) => {
       const v = values.get(String(i));
+      if (i === 2) {
+        if (v === "" || v === null) return null;
+        // Saving another field must not freeze the attendance calculation.
+        if (
+          current.manual[i] == null &&
+          Number(v) === current.attendance?.suggested
+        )
+          return null;
+        return Number(v);
+      }
       return v === "" || v === null || Number(v) === current.tests[i]
         ? null
         : Number(v);
@@ -198,6 +228,7 @@ export default function Gradebook() {
               "Profile në regjistër",
               "Pa dorëzime të vlefshme",
               "Pa GitHub për hyrje",
+              "Me prani të konfirmuar",
             ].map((t, i) => (
               <div key={t}>
                 {t}
@@ -207,6 +238,7 @@ export default function Gradebook() {
                       rows.length,
                       work ? rows.filter(none).length : "—",
                       rows.filter((r) => !r.login).length,
+                      rows.filter((r) => r.attendance?.present).length,
                     ][i]
                   }
                 </strong>
@@ -261,6 +293,27 @@ export default function Gradebook() {
               cilësie. Ylli (*) tregon total të pjesshëm. Viza (—) tregon pikët
               që mungojnë.
             </p>
+            <p>
+              <strong>Vijueshmëria · deri në 10 pikë në total</strong> ·{" "}
+              {rows.reduce((n, r) => n + (r.attendance?.confirmations ?? 0), 0)}{" "}
+              prani të konfirmuara. Pikët përditësohen pas mbylljes së orës.
+            </p>
+            <details>
+              <summary>Si llogaritet vijueshmëria?</summary>
+              <p>
+                Pranitë e konfirmuara ndahen në ligjërata dhe ushtrime.
+                Numërohen vetëm orët e mbyllura me prani të regjistruar. Për çdo
+                javë, prania në të njëjtin lloj ore vlen një herë, edhe kur
+                studenti ka ndjekur grupin tjetër. Mungesat e arsyetuara
+                përjashtohen.
+              </p>
+              <p>
+                Në total hyjnë deri në 10 pikë për ligjërata dhe ushtrime së
+                bashku. Pikët llogariten si 10 × pranitë e numëruara / orët e
+                evidentuara. Korrigjimi i profesorit ka përparësi. Pa konfirmim
+                të pranisë nuk mund të provohet mungesa.
+              </p>
+            </details>
             <div className={st.table}>
               <table>
                 <thead>
@@ -270,7 +323,7 @@ export default function Gradebook() {
                       "Ushtrime /30",
                       "K1 /10",
                       "K2 /10",
-                      "Vij. /10",
+                      "Vijueshmëria /10",
                       "Prezant. /40",
                       "Totali /100",
                       "Veprimi",
@@ -286,7 +339,12 @@ export default function Gradebook() {
                     <tr key={r.id}>
                       <th scope="row">
                         {r.name}
-                        {r.similarIndex && <small>Indeks i ngjashëm · Kontrollo profilin para vlerësimit</small>}
+                        {r.similarIndex && (
+                          <small>
+                            Indeks i ngjashëm · Kontrollo profilin para
+                            vlerësimit
+                          </small>
+                        )}
                         <small>
                           {r.group} · {r.index} ·{" "}
                           {r.login ? "@" + r.login : "Pa GitHub për hyrje"}
@@ -304,7 +362,32 @@ export default function Gradebook() {
                         )}
                       </td>
                       {r.points.map((v, i) => (
-                        <td key={i}>{show(v)}</td>
+                        <td key={i}>
+                          {i === 2 && r.attendance ? (
+                            <>
+                              <strong>
+                                {show(v)} / 10 ·{" "}
+                                {r.manual[2] != null
+                                  ? "Manual"
+                                  : r.attendance.held
+                                    ? "Auto"
+                                    : "Pa evidencë"}
+                              </strong>
+                              <small>
+                                {r.attendance.present}/{r.attendance.held} orë ·{" "}
+                                {r.attendance.confirmations} konfirmime
+                              </small>
+                              <small>
+                                Ligj. {r.attendance.lecture.present}/
+                                {r.attendance.lecture.held} · Ushtr.{" "}
+                                {r.attendance.lab.present}/
+                                {r.attendance.lab.held}
+                              </small>
+                            </>
+                          ) : (
+                            show(v)
+                          )}
+                        </td>
                       ))}
                       <td>
                         <b>
@@ -352,6 +435,35 @@ export default function Gradebook() {
             <p>
               {current.index} · {current.group}
             </p>
+            {current.attendance && (
+              <details className={st.evidence}>
+                <summary>
+                  Vijueshmëria · {current.attendance.present}/
+                  {current.attendance.held} orë · Shiko javët
+                </summary>
+                <p>
+                  {current.attendance.confirmations} konfirmime gjithsej.
+                  Ligjërata {current.attendance.lecture.present}/
+                  {current.attendance.lecture.held} · Ushtrime{" "}
+                  {current.attendance.lab.present}/{current.attendance.lab.held}
+                </p>
+                {current.attendance.entries.map((slot) => (
+                  <div key={slot.week + slot.kind} className={st.week}>
+                    Java {slot.week} ·{" "}
+                    {slot.kind === "lecture" ? "Ligjëratë" : "Ushtrime"}
+                    <strong>
+                      {slot.present
+                        ? "Prani"
+                        : slot.excused
+                          ? "E arsyetuar"
+                          : slot.held
+                            ? "Pa konfirmim"
+                            : "Pa evidencë"}
+                    </strong>
+                  </div>
+                ))}
+              </details>
+            )}
             <div className={st.fields}>
               {categories.map((name, i) => (
                 <label key={name}>
@@ -364,6 +476,11 @@ export default function Gradebook() {
                     step=".01"
                     defaultValue={current.points[i] ?? ""}
                   />
+                  {i === 2 && current.attendance && (
+                    <small>
+                      Nga prania · {show(current.attendance.suggested)} / 10
+                    </small>
+                  )}
                   {i < 2 && (
                     <small>Testi origjinal · {show(current.tests[i])}</small>
                   )}
@@ -371,8 +488,9 @@ export default function Gradebook() {
               ))}
             </div>
             <p>
-              Fusha bosh heq korrigjimin. Për kolokviumet rikthehet rezultati
-              origjinal. Zero ruhet si pikë.
+              Fusha bosh heq korrigjimin dhe rikthen llogaritjen automatike për
+              vijueshmërinë ose rezultatin origjinal të kollokviumit. Zero ruhet
+              si pikë.
             </p>
             {error && <p role="alert">{error}</p>}
             <div className={st.tools}>

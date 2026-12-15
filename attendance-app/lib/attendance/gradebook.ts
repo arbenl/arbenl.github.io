@@ -1,3 +1,4 @@
+import type { AttendanceSummary } from "./gradebook-attendance";
 export const gradedWeeks = [2, 3, 4, 5, 6, 8, 9, 10, 12, 14];
 export const limits = [10, 10, 10, 40];
 export const categories = [
@@ -12,6 +13,7 @@ export interface Profile {
   name: string;
   group: string;
   index: string;
+  attendance?: AttendanceSummary;
   login: string | null;
   accounts: string[];
   tests: Values;
@@ -49,7 +51,13 @@ export function gradebook(profiles: Profile[], work: Work[] | null) {
       p.accounts.length > 0 && p.accounts.every((a) => owners.get(a) === p.id);
     const lab =
       work && verified ? gradedWeeks.filter((w) => issues[w]).length * 3 : null;
-    const points = limits.map((_, i) => p.manual[i] ?? p.tests[i] ?? null);
+    const automatic = [
+      p.tests[0] ?? null,
+      p.tests[1] ?? null,
+      p.attendance?.suggested ?? null,
+      null,
+    ];
+    const points = limits.map((_, i) => p.manual[i] ?? automatic[i]);
     const total =
       [lab, ...points].reduce<number>(
         (a, b) => a + Math.round((b ?? 0) * 100),

@@ -1,3 +1,4 @@
+import { summarizeAttendance, type SessionEvidence } from "./gradebook-attendance";
 import { sql } from "drizzle-orm";
 import { CURRENT_COURSE } from "./current-course";
 import { getSubmissionAccounts } from "./submission-accounts";
@@ -14,6 +15,14 @@ export async function readRoster(staff: StaffIdentity) {
   const profiles =
     await db.execute(sql`select r.id,r.full_name,r.group_name,r.student_id,u.github_id,u.github_username
  from roster r left join users u on u.id=r.user_id where r.semester_id=${semester} and (u.github_id is null or u.github_id<>${staff.githubId}) order by r.full_name,r.id`);
+  const attendance = await db.execute(sql`
+    select c.week_number as week, c.kind, c.group_name as "group",
+           a.roster_id as "rosterId", a.status
+    from class_sessions c
+    left join attendance_records a on a.session_id=c.id and a.status in ('present','excused')
+    where c.semester_id=${semester} and c.state='closed'
+    order by c.week_number,c.kind,c.group_name
+  `) as unknown as SessionEvidence[];
   const aliases = await getSubmissionAccounts(semester);
   const results = await db.execute(
     sql`select a.roster_id,a.week_number,max(a.score) as score from colloquium_attempts a join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester} and c.deadline<=clock_timestamp() and a.score is not null group by a.roster_id,a.week_number having count(*)=1`,
@@ -30,6 +39,7 @@ export async function readRoster(staff: StaffIdentity) {
     const g = grades.find((g) => g.roster_id === p.id);
     return {
       id: String(p.id),
+      attendance: summarizeAttendance(attendance, String(p.id), String(p.group_name)),
       name: String(p.full_name),
       group: String(p.group_name),
       index: String(p.student_id),
