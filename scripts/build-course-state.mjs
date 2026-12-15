@@ -32,8 +32,16 @@ for (const week of weeks) {
   hub=hub.replace(new RegExp(`(<article[^>]*id="week-${week.week}"[\\s\\S]*?<h3>[\\s\\S]*?<\\/h3>)<p>[\\s\\S]*?<\\/p>`),`$1<p data-publication-status>${status}</p>`);
 }
 const focus='<section class="notice course-focus" id="course-focus" aria-labelledby="course-focus-title"><h2 id="course-focus-title">Ora e radhës</h2><p data-course-focus-status>Datat dhe materialet e secilës javë i gjen në kalendarin më poshtë.</p><div class="actions" data-course-focus-actions></div></section>';
-const roleNotice=hub.match(/<section class="notice"><h2>Hap lëndën me profilin tënd<\/h2>[\s\S]*?<\/section>/)?.[0] ?? '';
-hub=hub.replace(roleNotice,'').replace('</h1>','</h1>'+focus+roleNotice);
-hub=hub.replace('</head>','<script type="module" src="/assets/course-focus.mjs"></script></head>');
+hub=hub.replace('<div id="next-class"></div>',focus);
+hub=hub.replace('</head>','<link rel="stylesheet" href="/assets/mobile-hub.css"><script type="module" src="/assets/course-focus.mjs"></script></head>');
+for (const week of weeks) {
+  const links = [[week.lectureUrl, 'Ligjërata'], [week.labUrl, 'Ushtrimet']]
+    .filter(([url]) => url)
+    .map(([url, label]) => `<a class="button secondary" href="${url}">${label}${url.endsWith('.pptx')?' (PPTX)':''}</a>`).join('');
+  const start=hub.indexOf(`id="week-${week.week}"`);
+  const end=hub.indexOf('</div></div></article>',start);
+  if(start<0 || end<0) throw Error('Missing week '+week.week);
+  hub=hub.slice(0,end)+links+hub.slice(end);
+}
 await writeFile(`${base}/index.html`,hub);
 console.log('Built shared course calendar and checked actual material availability.');

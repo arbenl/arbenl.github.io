@@ -10,6 +10,10 @@ if(host) {
       const title=host.querySelector('h2');
       const message=host.querySelector('[data-course-focus-status]');
       const actions=host.querySelector('[data-course-focus-actions]');
+      const key = status + '-' + nextWeek?.week;
+      if (host.dataset.moment === key) return;
+      host.dataset.moment = key;
+      document.querySelector('.week-picker [aria-current]')?.removeAttribute('aria-current');
       actions.replaceChildren();
       if(!nextWeek){
         title.textContent='Orari i semestrit përfundoi';
@@ -17,11 +21,12 @@ if(host) {
         host.removeAttribute('data-focus-week');return;
       }
       host.dataset.focusWeek=String(nextWeek.week);
+      document.querySelector(`.week-picker a[href="#week-${nextWeek.week}"]`)?.setAttribute('aria-current','step');
       title.textContent=`${status==='today'?'Sot':'Ora e radhës'} · Java ${nextWeek.week} · ${nextWeek.date.split('-').reverse().join('.')}`;
       message.textContent=nextWeek.title;
       const link=document.createElement('a');link.className='button';link.href=nextWeek.weekUrl;link.textContent=`Hap materialet · Java ${nextWeek.week} →`;actions.append(link);
-      if(nextWeek.week===7) {
-        const exam=document.createElement('a');exam.className='button secondary';exam.href='https://aab-mobile-attendance.vercel.app/colloquium';exam.textContent='Kolokviumi I · Hyrja dhe rezultatet';actions.append(exam);
+      if(nextWeek.week===7 || nextWeek.week===12) {
+        const exam=document.createElement('a');exam.className='button secondary';exam.href='https://aab-mobile-attendance.vercel.app/colloquium';if(nextWeek.week===12) exam.href+='?test=2';exam.textContent=nextWeek.week===12?'Kolokviumi II · Hyrja dhe rezultatet':'Kolokviumi I · Hyrja dhe rezultatet';actions.append(exam);
       }
     };
     update();setInterval(update,60_000);

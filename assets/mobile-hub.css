@@ -1,0 +1,25 @@
+main h1{font-size:clamp(2rem,4.5vw,3.7rem);line-height:1.1;margin:12px 0 28px}
+.hub-grid,.hub-help{display:grid;gap:16px;grid-template-columns:1.25fr 1fr 1fr}
+.hub-grid>section,.hub-help details{margin:0;padding:22px;border:1px solid #34435d;border-radius:16px;background:#121d30;min-width:0}
+.hub-grid h2{font-size:1.22rem;margin:0 0 12px;line-height:1.36}
+.hub-grid .course-focus{display:flex;flex-direction:column;background:linear-gradient(130deg,#173d4d,#14233c);border-color:#35758a}
+.course-focus h2{font-size:1rem;color:#9ce7e1}
+.course-focus p{font-size:clamp(1.4rem,2.4vw,2rem);font-weight:720;line-height:1.18;color:white;margin:8px 0 24px}
+.course-focus .actions{margin-top:auto}
+.course-focus .button{background:#95efdb;color:#102737;border:none}
+.hub-role a,.hub-short a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-weight:600;font-size:.95rem}
+.hub-role a{border-top:1px solid #30425e}
+.staff-links a{color:#cbc4ff}
+.hub-role a:hover,.hub-short a:hover{color:white;text-decoration:underline}
+.hub-short{display:flex;flex-wrap:wrap;gap:0 24px;margin:12px 0}
+.hub-help{grid-template-columns:1fr 1fr;gap:8px;align-items:start}
+.hub-help details{padding:14px 18px;background:#101826}
+.hub-help summary{cursor:pointer;line-height:1.5;font-weight:600}
+.hub-help p{line-height:1.6}
+.hub-help .button{margin:4px}
+.lab-badge{display:block;margin-top:10px;padding:4px 7px;border-radius:6px;font-size:.85rem;background:#293348;color:#e2e9f7;text-align:center}
+[data-graded=true] .lab-badge{background:#163f3d;color:#a6f4dc}
+.week:target,.week-picker a[aria-current]{outline:2px solid #95efdb;outline-offset:2px}
+.week,.section-head,#ndihma{scroll-margin-top:18px}
+@media(max-width:950px){.hub-grid{grid-template-columns:1fr 1fr}.course-focus{grid-column:1/-1}}
+@media(max-width:650px){.hub-grid,.hub-help{grid-template-columns:1fr}.hub-grid>section{padding:16px}.hub-short{gap:0 15px}.lab-badge{display:inline-block;margin:0 0 0 12px}.hub-grid{gap:10px}.hub-role a{min-height:46px}.week h3{overflow-wrap:anywhere}}
