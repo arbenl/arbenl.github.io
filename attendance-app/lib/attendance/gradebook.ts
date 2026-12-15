@@ -20,6 +20,13 @@ export interface Profile {
 }
 export type Work = { author: string; week: number; issue: number };
 export function gradebook(profiles: Profile[], work: Work[] | null) {
+  // Similar index spellings are a review hint only, never an identity key.
+  const indexKey = (p: Profile) => p.index.toLowerCase().replace(/[\s/-]/g, "");
+  const counts = new Map<string, number>();
+  for (const p of profiles) {
+    const key = indexKey(p);
+    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
   const owners = new Map<string, string | null>();
   for (const p of profiles)
     for (const a of new Set(p.accounts))
@@ -51,6 +58,7 @@ export function gradebook(profiles: Profile[], work: Work[] | null) {
     const partial = lab === null || points.includes(null);
     return {
       ...p,
+      similarIndex: (counts.get(indexKey(p)) ?? 0) > 1,
       verified,
       issues,
       lab,

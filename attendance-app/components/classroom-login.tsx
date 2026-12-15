@@ -75,7 +75,8 @@ export function ClassroomLogin({ token, onAuthenticated }: ClassroomLoginProps) 
     <label htmlFor="classroom-lastName">Mbiemri</label>
     <input id="classroom-lastName" name="lastName" autoComplete="family-name" maxLength={100} className="student-control" required disabled={submitting} />
     <label htmlFor="classroom-studentId">Student ID</label>
-    <input id="classroom-studentId" name="studentId" autoComplete="off" inputMode="text" autoCapitalize="none" spellCheck={false} maxLength={100} className="student-control" required disabled={submitting} />
+    <input id="classroom-studentId" name="studentId" autoComplete="off" inputMode="text" maxLength={100} className="student-control" required disabled={submitting} autoCapitalize="none" spellCheck={false} aria-describedby="index-format" />
+      <small id="index-format">Përdor indeksin e plotë, me të njëjtat shkronja të mëdha e të vogla, viza dhe pjerrëse si në regjistrimin e parë.</small>
     <label htmlFor="classroom-groupName">Grupi i ushtrimeve</label>
     <select id="classroom-groupName" name="groupName" className="student-control" required disabled={submitting}>
       <option value="">Zgjidh grupin tënd</option>

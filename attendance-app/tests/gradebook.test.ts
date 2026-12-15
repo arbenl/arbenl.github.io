@@ -97,3 +97,12 @@ it.each([401, 403] as const)(
     }
   },
 );
+it("flags similar indices without sharing submissions or points", () => {
+  const { rows } = gradebook([
+    { ...profile, index: "Ab-123/26" },
+    { ...profile, id: "b", index: "AB123/26", name: "Other", accounts: ["3"] },
+    { ...profile, id: "c", index: "123", accounts: [] },
+  ], work);
+  expect(rows.map(r => r.similarIndex)).toEqual([true, true, false]);
+  expect(rows.map(r => r.lab)).toEqual([30, 0, null]);
+});

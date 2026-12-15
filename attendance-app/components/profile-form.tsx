@@ -211,7 +211,8 @@ export function ProfileForm({
         maxLength={100}
         name="studentId"
         required
-      />
+      autoCapitalize="none" spellCheck={false} aria-describedby="index-format" />
+      <small id="index-format">Përdor indeksin e plotë, me të njëjtat shkronja të mëdha e të vogla, viza dhe pjerrëse si në regjistrimin e parë.</small>
 
       <label htmlFor="groupName">Grupi i ushtrimeve</label>
       <select id="groupName" name="groupName" className="student-control" required disabled={submitting}>

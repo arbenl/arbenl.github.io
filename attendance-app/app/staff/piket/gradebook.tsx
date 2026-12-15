@@ -21,6 +21,7 @@ const filters = [
   "Me 10 ushtrime",
   "Emra të përsëritur",
   "Për verifikim",
+  "Indekse të ngjashme",
 ];
 function csvCell(v: unknown) {
   const s = String(v ?? "")
@@ -83,6 +84,7 @@ export default function Gradebook() {
         r.lab === 30,
         rows.some((o) => o.id !== r.id && o.name === r.name),
         !r.verified,
+        r.similarIndex,
       ][filter] &&
       [r.name, r.login, r.index, r.group]
         .join(" ")
@@ -284,6 +286,7 @@ export default function Gradebook() {
                     <tr key={r.id}>
                       <th scope="row">
                         {r.name}
+                        {r.similarIndex && <small>Indeks i ngjashëm · Kontrollo profilin para vlerësimit</small>}
                         <small>
                           {r.group} · {r.index} ·{" "}
                           {r.login ? "@" + r.login : "Pa GitHub për hyrje"}
