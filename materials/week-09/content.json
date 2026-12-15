@@ -160,7 +160,7 @@
     {
       "id": "dorezimi",
       "title": "Çfarë dorëzon deri në minutën 65?",
-      "body": "<ol><li>Kodin e ndryshuar dhe skedarin SQL (Structured Query Language) të skemës ose migrimit në repository-n tënd. Mos ngarko <code>.env</code>, kredenciale ose të dhëna personale.</li><li><a href=\"java-09-model.md\" download=\"java-09.md\">Raportin java-09.md</a> pranë README: çfarë ndërtove, tri provat, skedarët, kufizimet dhe ndihma nga AI (Artificial Intelligence).</li><li>GitHub Desktop: <strong>Commit → Push origin</strong>. Kontrollo skedarët online. Pastaj hap formularin më poshtë, zgjidh <strong>Java 9</strong> dhe vendos linkun kryesor të repository-t tënd publik.</li></ol><p><a class=\"button\" href=\"https://github.com/arbenl/arbenl-mobile-assignments-2026-2027/issues/new?template=mobile-submission.yml&amp;week=Java%209\">Dorëzo · Java 9</a></p>"
+      "body": "<ol><li>Kodin e ndryshuar dhe skedarin SQL (Structured Query Language) të skemës ose migrimit në repository-n tënd. Mos ngarko <code>.env</code>, kredenciale ose të dhëna personale.</li><li><a href=\"java-09-model.md\" download=\"java-09.md\">Raportin java-09.md</a> pranë README: çfarë ndërtove, tri provat, skedarët, kufizimet dhe ndihma nga AI (Artificial Intelligence).</li><li>GitHub Desktop: <strong>Commit → Push origin</strong>. Kontrollo skedarët online. Pastaj hap formularin më poshtë, kontrollo që fusha të tregojë <strong>Java 9</strong> dhe vendos linkun kryesor të repository-t tënd publik.</li></ol><p><a class=\"button\" href=\"https://github.com/arbenl/arbenl-mobile-assignments-2026-2027/issues/new?template=mobile-submission.yml&amp;week=Java%209\">Dorëzo · Java 9</a></p>"
     },
     {
       "id": "pergjigjja",

@@ -373,7 +373,7 @@
     "title": "Dorëzimi në tre veprime",
     "kicker": "JAVA 7 · 70–80 MIN",
     "body": [
-      "1. Bëj Push në repository-n tënd. 2. Hap formularin e lëndës, zgjidh Java 7 dhe vendos linkun kryesor të repository-t.",
+      "1. Bëj Push në repository-n tënd. 2. Hap formularin e lëndës, kontrollo që fusha të tregojë Java 7 dhe vendos linkun kryesor të repository-t.",
       "3. Kliko Create / Submit new issue. Ruaj këtë faqe: këtu do ta lexosh komentin e github-actions[bot]."
     ],
     "visual": [

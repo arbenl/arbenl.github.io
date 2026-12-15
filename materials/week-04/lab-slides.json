@@ -148,7 +148,7 @@
     "title": "6. Dorëzo dhe lexo përgjigjen",
     "kicker": "70–90 MIN",
     "body": [
-      "Zgjidh Java 4. Vendos linkun kryesor të repository-t tënd publik.",
+      "Kontrollo që fusha të tregojë Java 4. Vendos linkun kryesor të repository-t tënd publik.",
       "Pas Create / Submit new issue, lexo komentin “Kontrolli automatik i dorëzimit”.",
       "Synimi: 5/5 kontrolle teknike; funksionimin e provon ti në klasë.",
       "Nëse ka mungesa: korrigjo → Commit → Push → komento rikontrollo te i njëjti Issue."

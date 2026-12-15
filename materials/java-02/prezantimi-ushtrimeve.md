@@ -56,7 +56,7 @@
 
 ## 9. Dorëzo linkun · 5 min
 
-- Hap formularin e dorëzimit dhe zgjidh Java 2.
+- Hap formularin e dorëzimit dhe kontrollo që fusha të tregojë Java 2.
 - Ngjit linkun kryesor të repository-t tënd, pastaj Create / Submit new issue.
 - Ruaje këtë faqe: këtu do të shfaqet raporti automatik.
 
