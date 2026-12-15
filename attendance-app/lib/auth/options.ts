@@ -150,7 +150,7 @@ export function createAuthOptions(
             const result = await register({ token: credentials.token, email: credentials.email, firstName: credentials.firstName, lastName: credentials.lastName, studentId: credentials.studentId, groupName: credentials.groupName }, request.headers?.["x-forwarded-for"]?.split(",")[0]?.trim() || "unknown");
             return { id: result.id, name: result.name, email: result.email, userId: result.id, authMethod: "classroom", rosterId: result.rosterId, semesterId: result.semesterId };
           } catch (error) {
-            const code = error instanceof Error && "code" in error && typeof error.code === "string" && ["invalid_registration", "invalid_qr", "profile_conflict", "staff_forbidden", "rate_limited", "classroom_unavailable"].includes(error.code) ? error.code : "registration_failed";
+            const code = error instanceof Error && "code" in error && typeof error.code === "string" && ["invalid_registration", "invalid_qr", "similar_index","profile_conflict", "staff_forbidden", "rate_limited", "classroom_unavailable"].includes(error.code) ? error.code : "registration_failed";
             throw new Error(code);
           }
         },
@@ -168,7 +168,7 @@ export function createAuthOptions(
               const result = await register({token:credentials.token,email:credentials.email,firstName:credentials.firstName,lastName:credentials.lastName,studentId:credentials.studentId}, request.headers?.["x-forwarded-for"]?.split(",")[0]?.trim() || "unknown");
               return {id:result.id,name:result.name,email:result.email,userId:result.id,authMethod:"classroom",rosterId:result.rosterId,semesterId:result.semesterId};
             } catch(error) {
-              const code=error instanceof Error && "code" in error && typeof error.code === "string" && ["invalid_registration","invalid_room","profile_conflict","staff_forbidden","rate_limited","colloquium_unavailable","room_finished"].includes(error.code)?error.code:"registration_failed";
+              const code=error instanceof Error && "code" in error && typeof error.code === "string" && ["invalid_registration","invalid_room","similar_index","profile_conflict","staff_forbidden","rate_limited","colloquium_unavailable","room_finished"].includes(error.code)?error.code:"registration_failed";
               throw new Error(code);
             }
           },

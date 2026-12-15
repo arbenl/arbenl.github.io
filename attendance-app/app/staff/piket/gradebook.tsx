@@ -1,4 +1,5 @@
 "use client";
+import {searchKey} from "@/lib/attendance/profile-keys";
 import Link from "next/link";
 import { useEffect, useState, useMemo, useRef } from "react";
 import {
@@ -145,18 +146,16 @@ export default function Gradebook() {
         !r.login,
         r.lab === 0,
         r.lab === 30,
-        rows.some((o) => o.id !== r.id && o.name === r.name),
+        rows.some((o) => o.id !== r.id && searchKey(o.name) === searchKey(r.name)),
         !r.verified,
         r.similarIndex,
         r.attendance?.present === 0,
         r.points[3] != null,
         r.points[3] == null,
       ][filter] &&
-      [r.name, r.login, r.index, r.group]
-        .join(" ")
-        .toLowerCase()
-        .includes(term.trim().toLowerCase().replace(/^@/, "")),
+      searchKey([r.name,r.login,r.index,r.group].join(" ")).includes(searchKey(term).replace(/^@/,"")),
   );
+  const scope = filters[filter]+(term.trim() ? " · kërkim aktiv" : "");
   function exportCsv() {
     const lines = [
       [
@@ -171,10 +170,10 @@ export default function Gradebook() {
         "Ushtrime të evidentuara",
         "Vijueshmëria automatike /10",
         "Burimi i pikëve të vijueshmërisë",
-        ...gradedWeeks.map((w) => "Java " + w),
-        "Ushtrime",
+        ...gradedWeeks.map((w) => "Java " + w + " (paraprake)"),
+        "Ushtrime (paraprake)",
         ...categories,
-        "Totali",
+        "Totali (paraprak)",
         "Gjendja",
       ],
       ...visible.map((r) => [
@@ -199,7 +198,7 @@ export default function Gradebook() {
         r.lab,
         ...r.points,
         r.total,
-        r.partial ? "I pjesshëm" : "I plotë",
+        r.partial ? "I pjesshëm · paraprak" : "Paraprak",
       ]),
     ];
     const a = document.createElement("a");
@@ -209,7 +208,9 @@ export default function Gradebook() {
         { type: "text/csv;charset=utf-8" },
       ),
     );
-    a.download = "mobile-2026-27-piket.csv";
+    const date = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Belgrade"}).format(new Date());
+    const slug = searchKey(scope).replace(/[^a-z0-9]+/g,"-");
+    a.download = `mobile-2026-27-piket-${slug}-${visible.length}-nga-${rows.length}-${date}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
@@ -344,8 +345,8 @@ export default function Gradebook() {
               >
                 {refreshing ? "Po rifreskohen pikët…" : "Rifresko pikët"}
               </button>
-              <button onClick={exportCsv} disabled={!visible.length || loading}>
-                Eksporto CSV ↓
+              <button onClick={exportCsv} disabled={!visible.length || loading || stale || refreshing}>
+                Eksporto CSV · {visible.length} nga {rows.length} · {scope} ↓
               </button>
             </div>
             {stale && (

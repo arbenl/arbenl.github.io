@@ -31,14 +31,15 @@ test('all current syllabi publish the same grading and the official Word retains
 });
 test('student links survive generation while Week 7 private labs stay embargoed',async()=>{
  const url='https://aab-mobile-attendance.vercel.app/colloquium';
- for(const name of ['index.html',base+'index.html',base+'java-07/index.html']) assert.ok((await read(name)).includes(url),name);
+ assert.ok((await read('index.html')).includes('/'+base+'#kolokviumi-2'));
+ for(const name of [base+'index.html',base+'java-07/index.html']) assert.ok((await read(name)).includes(url),name);
  const hub=await read(base+'index.html');
  assert.match(hub,/id="kolokviumi-2"[\s\S]*?<time datetime="2026-12-03">3 dhjetor 2026<\/time>/);
  assert.ok(hub.includes(url+'?test=2'));
  assert.ok((await read('profesor.html')).includes('https://aab-mobile-attendance.vercel.app/staff/colloquium'));
  const publication=JSON.parse(await read('materials/week-07/publication.json'));
  if(!publication.labsPublished){
-  for(const prefix of ['materials/week-07/',base+'java-07/']){
+  for(const prefix of [base+'java-07/']){
    const page=await read(prefix+'ushtrimet.html');
    assert.ok(page.includes('29.10.2026, ora 14:40'));assert.ok(!page.includes('case-form'));
   }

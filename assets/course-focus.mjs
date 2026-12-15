@@ -14,10 +14,15 @@ if(host) {
       if (host.dataset.moment === key) return;
       host.dataset.moment = key;
       document.querySelector('.week-picker [aria-current]')?.removeAttribute('aria-current');
-      actions.replaceChildren();
+      if(nextWeek) actions.replaceChildren();
+      else if(host.hasAttribute('data-professor')) {
+        const calendar=document.createElement('a');
+        calendar.href='/lendet/2026-2027/mobile/#javet';calendar.className='button';calendar.textContent='Kalendari i javëve';
+        actions.replaceChildren(calendar);
+      } else actions.replaceChildren();
       if(!nextWeek){
         title.textContent='Orari i semestrit përfundoi';
-        message.textContent='Materialet, dorëzimet dhe rezultatet mbeten të arritshme sipas javëve më poshtë.';
+        message.textContent='Materialet, dorëzimet dhe rezultatet mbeten të arritshme në kalendarin e lëndës.';
         host.removeAttribute('data-focus-week');return;
       }
       host.dataset.focusWeek=String(nextWeek.week);
@@ -25,7 +30,7 @@ if(host) {
       title.textContent=`${status==='today'?'Sot':'Ora e radhës'} · Java ${nextWeek.week} · ${nextWeek.date.split('-').reverse().join('.')}`;
       message.textContent=nextWeek.title;
       const link=document.createElement('a');link.className='button';link.href=nextWeek.weekUrl;link.textContent=`Hap materialet · Java ${nextWeek.week} →`;actions.append(link);
-      if(nextWeek.week===7 || nextWeek.week===12) {
+      if(!host.hasAttribute('data-professor') && (nextWeek.week===7 || nextWeek.week===12)) {
         const exam=document.createElement('a');exam.className='button secondary';exam.href='https://aab-mobile-attendance.vercel.app/colloquium';if(nextWeek.week===12) exam.href+='?test=2';exam.textContent=nextWeek.week===12?'Kolokviumi II · Hyrja dhe rezultatet':'Kolokviumi I · Hyrja dhe rezultatet';actions.append(exam);
       }
     };
@@ -33,6 +38,6 @@ if(host) {
     document.addEventListener('visibilitychange',()=>{if(!document.hidden)update();});
   }catch{
     // Keep the complete server-generated calendar usable without JS/network.
-    host.querySelector('[data-course-focus-status]').textContent='Hap javën nga kalendari më poshtë. Të gjitha materialet mbeten të arritshme.';
+    host.querySelector('[data-course-focus-status]').textContent='Hap javën nga kalendari i lëndës. Të gjitha materialet mbeten të arritshme.';
   }
 }

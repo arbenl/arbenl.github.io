@@ -1,9 +1,11 @@
 "use client";
+import { indexWarning } from "../../lib/attendance/profile-keys";
 import { useEffect, useState } from 'react';
 import { colloquiumTitle } from '../../lib/colloquium/assessment';
 import type { ColloquiumResult, ColloquiumWeek } from '../../lib/colloquium/types';
 export class QuizError extends Error { constructor(public code: string) { super(code); } }
 const messages: Record<string, string> = {
+  similar_index: indexWarning,
   profile_conflict: 'Të dhënat nuk përputhen me profilin ekzistues. Kontrollo emrin, indeksin dhe emailin.',
   invalid_registration: 'Kontrollo emrin, mbiemrin, indeksin dhe emailin.',
   staff_forbidden: 'Kjo hyrje është vetëm për studentët.',

@@ -1,3 +1,4 @@
+import { lockIndex, hasSimilarIndex } from "./enrollment-index";
 import { createHmac } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
@@ -20,7 +21,7 @@ const registrationSchema = z.object({
 export class ClassroomRegistrationError extends Error {
   constructor(
     readonly status: 400 | 403 | 409 | 429,
-    readonly code: "invalid_registration" | "invalid_qr" | "profile_conflict" | "staff_forbidden" | "rate_limited" | "classroom_unavailable",
+    readonly code: "invalid_registration" | "invalid_qr" | "similar_index" | "profile_conflict" | "staff_forbidden" | "rate_limited" | "classroom_unavailable",
     readonly retryAfter?: number,
   ) {
     // Error messages never disclose somebody else's profile or email.
@@ -111,9 +112,10 @@ export async function registerClassroomStudent(input: unknown, ip: string): Prom
       `);
       const challenge = current[0] as unknown as Challenge | undefined;
       if (!challenge) throw new ClassroomRegistrationError(409, "invalid_qr");
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(["classroom-enroll", challenge.semesterId, studentId])},0))`);
+      await lockIndex(tx,challenge.semesterId,studentId);
       const rows = await tx.execute(sql`select id,full_name as "fullName",email,user_id as "userId" from roster where semester_id=${challenge.semesterId} and student_id=${studentId} for update`);
       let entry = rows[0] as unknown as Entry | undefined;
+      if (!entry && await hasSimilarIndex(tx,challenge.semesterId,studentId)) throw new ClassroomRegistrationError(409,"similar_index");
       if (entry && (!registrationNamesMatch(entry.fullName, name) || (entry.email !== null && entry.email.trim().toLowerCase() !== data.email))) {
         throw new ClassroomRegistrationError(409, "profile_conflict");
       }

@@ -92,7 +92,9 @@ it("shows own card first and searches names without accents; filters tests and r
   render(<StudentProgress cards={cards} viewerId="1" />);
   expect(screen.getByRole("heading", { name: "Arta Çela" })).toBeTruthy();
   expect(screen.getByText("7/10")).toBeTruthy();
-  fireEvent.click(screen.getByText("Kërko studentin dhe filtro regjistrin"));
+  expect(screen.queryByRole("searchbox")).toBeNull();
+  cleanup();
+  render(<StudentProgress cards={cards} viewerId={null} isStaff />);
   fireEvent.change(screen.getByRole("searchbox"), {
     target: { value: "cela" },
   });
@@ -141,10 +143,9 @@ it("opens each week's actual work only from the corresponding student's authenti
   render(<StudentProgress cards={cards} viewerId="1" />);
   expect(screen.getByRole("link", { name: "Hap detyrën e Javës 13" }).getAttribute("href"))
     .toBe("https://github.com/arta/java13");
-  expect(JSON.stringify(cards[1])).not.toContain("https://github.com/dren/java13");
-  screen.getByRole("heading", { name: "Arta Çela" }).closest<HTMLElement>(".identity-card")!.scrollIntoView = () => {};
-  fireEvent.click(screen.getByRole("button", { name: /Dren Test/ }));
-  expect(screen.queryByRole("link", { name: "Hap detyrën e Javës 13" })).toBeNull();
+  expect(cards).toHaveLength(1);
+  expect(screen.queryByText(/Dren Test/)).toBeNull();
+  expect(document.querySelector(".progress-roster, .progress-search")).toBeNull();
 });
 
 it("separates completed and remaining weeks on the student's own card, excluding future weeks", () => {
@@ -228,8 +229,17 @@ it('keeps account-linking tools inside the authenticated student own card, after
  const tools=view.getByRole('button',{name:'Lidh llogarinë time provuese'});
  expect(tools.closest('.identity-card')).toBe(own.closest('.identity-card'));
  expect(own.compareDocumentPosition(tools)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
- own.closest<HTMLElement>('.identity-card')!.scrollIntoView=()=>{};
- fireEvent.click(view.getByRole('button',{name:/Dren Test/}));
- expect(view.getByRole('heading',{name:'Dren Test'})).toBeTruthy();
- expect(view.queryByRole('button',{name:'Lidh llogarinë time provuese'})).toBeNull();
+ expect(view.queryByRole('button',{name:/Dren Test/})).toBeNull();
+});
+
+it("distinguishes credited weeks, excuses and attendance with another group",()=>{
+ const cards=progressCards({...report,viewerRosterId:"1",viewerIsStaff:false,
+ sessions:[...report.sessions,{...report.sessions[0],id:"exc",week:3}],
+ excused:[{rosterId:"1",sessionId:"exc"}]},[],[],new Date("2026-12-25T12:00:00Z"));
+ expect(cards).toHaveLength(1);
+ expect(cards[0].attendance.map(s=>s.label)).toEqual(["Prani","Prani","E arsyetuar"]);
+ render(<StudentProgress cards={cards} viewerId="1"/>);
+ expect(screen.getAllByText("Me pikë · deri në 3")).toHaveLength(10);
+ expect(screen.getAllByText("Pa pikë")).toHaveLength(5);
+ expect(document.querySelector(".progress-work a")?.textContent).toContain("Java 2 ");
 });

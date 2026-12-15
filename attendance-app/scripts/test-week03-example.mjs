@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {chromium} from '@playwright/test';
 const app=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const root=path.dirname(app);
-const source=await readFile(path.join(root,'materials/week-03/ushtrimet.html'),'utf8');
+const source=await readFile(path.join(root,'lendet/2026-2027/mobile/java-03/ushtrimet.html'),'utf8');
 const fixture=await mkdtemp(path.join(tmpdir(),'aab-week03-example-'));
 const decode=s=>s.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&quot;','"').replaceAll('&#39;',"'").replaceAll('&amp;','&');
 let server,browser;

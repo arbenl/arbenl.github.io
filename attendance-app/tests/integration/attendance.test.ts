@@ -2055,6 +2055,8 @@ describe("student preparation before class", () => {
     const {semesterId}=await attendanceService.ensureCurrentCourseSetup(professor);
     const input={semesterId,studentId:"READY-01",firstName:"Arta",lastName:"Kola",email:"ready@example.com",groupName:"G1" as const,beforeClass:true};
     await attendanceService.activateRoster(studentA,input,"198.51.100.95");
+    await expect(attendanceService.activateRoster(studentB,{...input, studentId:"ready 01",email:"new@example.com"},"198.51.100.98")).rejects.toMatchObject({status:409,code:"similar_index"});
+    expect(await sql`select id from roster where semester_id=${semesterId}`).toHaveLength(1);
     expect(await sql`select id from attendance_records`).toHaveLength(0);
     const history=await attendanceService.getStudentHistory(studentA);
     expect(history.profile?.fullName).toBe("Arta Kola");

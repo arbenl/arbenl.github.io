@@ -1,3 +1,5 @@
+import { indexWarning } from "./profile-keys";
+import { lockIndex, hasSimilarIndex } from "./enrollment-index";
 import { createHmac } from "node:crypto";
 
 import {
@@ -760,6 +762,7 @@ async function activateRoster(
       if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))) {
         throw new AttendanceServiceError(400, "invalid_email", "Shkruaj një email të vlefshëm.");
       }
+      await lockIndex(transaction, input.semesterId, suppliedStudentId);
       const [entry] = await transaction
         .select()
         .from(roster)
@@ -787,6 +790,7 @@ async function activateRoster(
           for share of cs
         `);
         if (!allowed && !valid.length) throw new AttendanceServiceError(409, "registration_qr_expired", "Për regjistrimin e parë skano QR-në e re të profesorit.");
+        if (await hasSimilarIndex(transaction,input.semesterId,suppliedStudentId)) throw new AttendanceServiceError(409,"similar_index",indexWarning);
         const [created] = await transaction.insert(roster).values({
           semesterId: input.semesterId, studentId: suppliedStudentId,
           fullName: `${input.firstName.trim()} ${input.lastName.trim()}`.replace(/\s+/gu, " ").normalize("NFC"),
@@ -1598,17 +1602,20 @@ async function getCourseActivityReport(session: Session | null) {
     kind: classSessions.kind, groupName: classSessions.groupName, title: classSessions.title,
     state: classSessions.state }).from(classSessions)
     .where(and(eq(classSessions.semesterId, semester.id), inArray(classSessions.state, ["open", "closed"])));
-  const present = await db.select({ rosterId: attendanceRecords.rosterId, sessionId: attendanceRecords.sessionId })
+  const records = await db.select({ rosterId: attendanceRecords.rosterId, sessionId: attendanceRecords.sessionId, status:attendanceRecords.status })
     .from(attendanceRecords).innerJoin(classSessions, eq(classSessions.id, attendanceRecords.sessionId))
-    .where(and(eq(classSessions.semesterId, semester.id), eq(attendanceRecords.status, "present"),
+    .where(and(eq(classSessions.semesterId, semester.id), inArray(attendanceRecords.status, ["present","excused"]),
       inArray(classSessions.state, ["open", "closed"])));
+  const scoped = isProfessor ? records : records.filter(r=>r.rosterId===membership?.id);
+  const evidence = new Set(records.filter(r=>r.status==="present").map(r=>r.sessionId));
+  const ofStatus = (status:string) => scoped.filter(r=>r.status===status).map(({rosterId,sessionId})=>({rosterId,sessionId}));
   const {getSubmissionAccounts}=await import('./submission-accounts');
   const submissionAccounts=await getSubmissionAccounts(semester.id);
   const mappedStudents=students.filter(s=>s.githubId!==getEnv().PROFESSOR_GITHUB_ID && (isProfessor || s.rosterId===membership?.id)).map(student=>{
     const accounts=submissionAccounts.filter(a=>a.rosterId===student.rosterId);
     return {...student,loginGithubId:student.githubId,githubId:student.githubId??accounts[0]?.githubId??null,submissionGithubIds:accounts.map(a=>a.githubId),submissionLogins:accounts.map(a=>a.login)};
   });
-  return { viewerIsStaff:isProfessor, viewerRosterId: isProfessor ? null : membership?.id ?? null, students: mappedStudents.sort((a, b) => a.fullName.localeCompare(b.fullName, "sq", { sensitivity: "base" })), sessions, present: isProfessor ? present : present.filter(p=>p.rosterId===membership?.id) };
+  return { viewerIsStaff:isProfessor, viewerRosterId: isProfessor ? null : membership?.id ?? null, students: mappedStudents.sort((a, b) => a.fullName.localeCompare(b.fullName, "sq", { sensitivity: "base" })), sessions:sessions.map(s=>({...s,hasEvidence:evidence.has(s.id)})), present:ofStatus("present"), excused:ofStatus("excused") };
 }
 
 async function getWeeklyAttendanceReport(session: Session | null) {

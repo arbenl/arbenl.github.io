@@ -2,12 +2,8 @@
 import { useState, type ReactNode } from "react";
 import { StaffSubmissionAccount } from "./staff-submission-account";
 import type { ProgressCard } from "../lib/attendance/progress";
-const normalize = (s: string) =>
-  s
-    .normalize("NFD")
-    .replace(/\p{Diacritic}/gu, "")
-    .toLocaleLowerCase("sq")
-    .trim();
+import { searchKey as normalize } from "../lib/attendance/profile-keys";
+import { gradedWeeks } from "../lib/attendance/gradebook";
 interface StudentProgressProps {
   cards: ProgressCard[];
   viewerId: string | null;
@@ -17,11 +13,12 @@ interface StudentProgressProps {
 function StudentAssignments({ card, own }: { card: ProgressCard; own: boolean }) {
   const verified = card.submissionAccess === "available";
   const completed = card.work.filter((week) => week.submission);
-  const remaining = card.work.filter((week) => week.known && !week.submission);
+  const remaining = card.work.filter((week) => week.known && !week.submission).sort((a,b)=>Number(gradedWeeks.includes(b.week))-Number(gradedWeeks.includes(a.week)));
   const renderWeeks = (weeks: ProgressCard["work"]) => (
     <ul className="progress-work">
       {weeks.map((week) => (
         <li key={week.week} className={!week.known ? "work-unknown" : week.submission ? "work-done" : "work-missing"}>
+          <small>{gradedWeeks.includes(week.week) ? "Me pikë · deri në 3" : "Pa pikë"}</small><br />
           {week.submission ? (
             <>
               <a href={week.submission.url}>Java {week.week} · ✓ Dorëzuar</a>
@@ -113,6 +110,7 @@ function ProgressRegistry({
   }
   return (
     <>
+      {isStaff && <>
       <details className="progress-search" open={!viewerId}>
         <summary>Kërko studentin dhe filtro regjistrin</summary>
         <section
@@ -193,6 +191,7 @@ function ProgressRegistry({
       <p role="status">
         {filtered.length} nga {cards.length} studentë të regjistruar
       </p>
+      </>}
       {current && (
         <article className="identity-card" aria-labelledby="identity-name">
           <p><strong>{!isStaff && current.id === viewerId ? 'Karta jote' : 'Karta e studentit të zgjedhur'}</strong></p>
@@ -306,7 +305,7 @@ function ProgressRegistry({
                     {s.groupName}
                   </span>
                   <strong>
-                    {s.present ? "Po" : s.state === "open" ? "Në pritje" : "Jo"}
+                    {s.label}
                   </strong>
                 </li>
               ))}
@@ -315,7 +314,7 @@ function ProgressRegistry({
           {!isStaff && current.id === viewerId ? selfTools : null}
         </article>
       )}
-      {!filtered.length ? (
+      {isStaff && (!filtered.length ? (
         <p>Nuk u gjet student. Ndrysho ose pastro filtrat.</p>
       ) : (
         <section className="admin-section">
@@ -341,7 +340,7 @@ function ProgressRegistry({
             ))}
           </div>
         </section>
-      )}
+      ))}
     </>
   );
 }

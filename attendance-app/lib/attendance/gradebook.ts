@@ -1,3 +1,4 @@
+import { indexKey } from "./profile-keys";
 import type { AttendanceSummary } from "./gradebook-attendance";
 export const gradedWeeks = [2, 3, 4, 5, 6, 8, 9, 10, 12, 14];
 export const limits = [10, 10, 10, 40];
@@ -22,11 +23,9 @@ export interface Profile {
 }
 export type Work = { author: string; week: number; issue: number };
 export function gradebook(profiles: Profile[], work: Work[] | null) {
-  // Similar index spellings are a review hint only, never an identity key.
-  const indexKey = (p: Profile) => p.index.toLowerCase().replace(/[\s/-]/g, "");
   const counts = new Map<string, number>();
   for (const p of profiles) {
-    const key = indexKey(p);
+    const key = indexKey(p.index);
     if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const owners = new Map<string, string | null>();
@@ -66,7 +65,7 @@ export function gradebook(profiles: Profile[], work: Work[] | null) {
     const partial = lab === null || points.includes(null);
     return {
       ...p,
-      similarIndex: (counts.get(indexKey(p)) ?? 0) > 1,
+      similarIndex: (counts.get(indexKey(p.index)) ?? 0) > 1,
       verified,
       issues,
       lab,

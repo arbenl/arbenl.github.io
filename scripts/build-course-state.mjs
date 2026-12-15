@@ -32,12 +32,15 @@ for (const week of weeks) {
   const status=week.published === false ? 'Materialet ende nuk janë publikuar.' : week.lectureUrl ? week.labUrl ? 'Prezantimi dhe ushtrimet janë publikuar.' : 'Prezantimi i ligjëratës është publikuar.' : 'Plani dhe detyra janë publikuar; prezantimi ende jo.';
   hub=hub.replace(new RegExp(`(<article[^>]*id="week-${week.week}"[\\s\\S]*?<h3>[\\s\\S]*?<\\/h3>)<p>[\\s\\S]*?<\\/p>`),`$1<p data-publication-status>${status}</p>`);
 }
-const focus='<section class="notice course-focus" id="course-focus" aria-labelledby="course-focus-title"><h2 id="course-focus-title">Ora e radhës</h2><p data-course-focus-status>Datat dhe materialet e secilës javë i gjen në kalendarin më poshtë.</p><div class="actions" data-course-focus-actions></div></section>';
+const focus='<section class="notice course-focus" id="course-focus" aria-labelledby="course-focus-title"><h2 id="course-focus-title">Ora e radhës</h2><p data-course-focus-status>Datat dhe materialet e secilës javë i gjen në kalendarin më poshtë.</p><div class="actions" data-course-focus-actions><a class="button" href="/lendet/2026-2027/mobile/#javet">Kalendari i javëve</a></div></section>';
 hub=hub.replace('<div id="next-class"></div>',focus);
 async function assetUrl(file) {
   const version=createHash('sha256').update(await readFile('assets/'+file)).digest('hex').slice(0,12);
   return `/assets/${file}?v=${version}`;
 }
+const professor=await readFile('profesor.html','utf8');
+await writeFile('profesor.html',professor.replace('</h1>', '</h1>'+focus.replace('më poshtë','të lëndës').replace('id="course-focus"', 'id="course-focus" data-professor'))
+  .replace('</head>',`<link rel="icon" href="/img/aab_logo.png"><script type="module" src="${await assetUrl('course-focus.mjs')}"></script></head>`));
 hub=hub.replace('</head>',`<link rel="stylesheet" href="${await assetUrl('mobile-hub.css')}"><script type="module" src="${await assetUrl('course-focus.mjs')}"></script></head>`);
 for (const week of weeks) {
   const links = [[week.lectureUrl, 'Ligjërata'], [week.labUrl, 'Ushtrimet']]

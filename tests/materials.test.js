@@ -159,6 +159,8 @@ test('week 6 delivers matching guided examples, valid student decks and animatio
   assert.ok(rels.includes('java-06/infrastructure.html'));
  }
  for(const file of ['index.html','ushtrimet.html','prezantimi-ligjerates.html','prezantimi-ushtrimeve.html','infrastructure.html','infrastructure.js','infrastructure.svg','week-06.js','week-06.css','icon-192.png','icon-512.png','java-06-model.md']){
-  assert.deepEqual(await readFile(base+file),await readFile('materials/week-06/'+file));
+  if(file.endsWith('.html')){
+   assert.ok((await readFile('materials/week-06/'+file,'utf8')).includes('href="/'+base+file+'"'));
+  }else assert.deepEqual(await readFile(base+file),await readFile('materials/week-06/'+file));
  }
 });

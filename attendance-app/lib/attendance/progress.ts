@@ -1,6 +1,9 @@
+import { searchKey } from "./profile-keys";
 import { CURRENT_COURSE_DATES } from "./current-course";
 import type { WeeklySubmission } from "./submissions";
 export interface ActivityReport {
+  viewerIsStaff?: boolean;
+  excused?: { rosterId:string; sessionId:string }[];
   viewerRosterId?: string | null;
   students: {
     rosterId: string;
@@ -18,6 +21,7 @@ export interface ActivityReport {
     kind: string;
     title: string;
     state: string;
+    hasEvidence?: boolean;
     groupName: string;
   }[];
   present: { rosterId: string; sessionId: string }[];
@@ -41,7 +45,10 @@ export function progressCards(
     (w) => w.week,
   );
   const sessions = new Map(report.sessions.map((s) => [s.id, s]));
-  return report.students.map((student) => {
+  const visible = report.viewerIsStaff === false || report.viewerRosterId
+    ? report.students.filter(s=>s.rosterId===report.viewerRosterId)
+    : report.students;
+  return visible.map((student) => {
     const attended = report.present.filter(
       (p) => p.rosterId === student.rosterId && sessions.has(p.sessionId),
     );
@@ -77,20 +84,7 @@ export function progressCards(
     return {
       id: student.rosterId,
       name: student.fullName,
-      possibleDuplicate: report.students.some(
-        (s) =>
-          s.rosterId !== student.rosterId &&
-          s.fullName
-            .normalize("NFD")
-            .replace(/\p{Diacritic}/gu, "")
-            .toLowerCase()
-            .trim() ===
-            student.fullName
-              .normalize("NFD")
-              .replace(/\p{Diacritic}/gu, "")
-              .toLowerCase()
-              .trim(),
-      ),
+      possibleDuplicate: visible.some(other=>other.rosterId!==student.rosterId && searchKey(other.fullName)===searchKey(student.fullName)),
       githubLogin: student.login ?? null,
       submissionLogins: student.submissionLogins ?? [],
       group: student.groupName,
@@ -109,17 +103,19 @@ export function progressCards(
           : Math.round((submitted / weeks.length) * 100),
       submitted,
       tests: tests?.filter((t) => t.rosterId === student.rosterId) ?? null,
-      attendance: report.sessions
-        .filter(
-          (s) =>
-            s.groupName === student.groupName ||
-            (s.kind === "lecture" && s.groupName === "G1+G2") ||
-            attended.some((p) => p.sessionId === s.id),
-        )
-        .map((s) => ({
-          ...s,
-          present: attended.some((p) => p.sessionId === s.id),
-        })),
+      attendance: report.sessions.map(s=>{
+        const present = attended.some(p=>p.sessionId===s.id);
+        const other = s.groupName!==student.groupName && s.groupName!=="G1+G2";
+        const excused = report.excused?.some(p=>p.rosterId===student.rosterId && p.sessionId===s.id);
+        const covered = attended.some(p=>{
+          const slot=sessions.get(p.sessionId);
+          return slot?.week===s.week && slot.kind===s.kind && slot.groupName!==s.groupName;
+        });
+        const label = present ? "Prani" : other ? "Grupi tjetër · nuk llogaritet" :
+          covered ? "Prani në grupin tjetër" : excused ? "E arsyetuar" :
+          s.state==="open" ? "Në pritje" : s.hasEvidence===false ? "Pa evidencë" : "Pa konfirmim";
+        return {...s,present,label};
+      }),
     };
   });
 }

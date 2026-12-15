@@ -1,3 +1,4 @@
+import { lockIndex, hasSimilarIndex } from "../attendance/enrollment-index";
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { sql } from 'drizzle-orm';
 import type { Session } from 'next-auth';
@@ -203,12 +204,13 @@ export async function registerColloquiumStudent(input: unknown, ip: string): Pro
   const studentId = normalizeStudentId(data.studentId);
   try {
     return await db.transaction(async (tx) => {
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['classroom-enroll', room.semester_id, studentId])},0))`);
+      await lockIndex(tx,room.semester_id,studentId);
       const r = await loadRoom(tx, room.id);
       if (r.semester_id !== await currentSemester(tx) || r.deadline && milliseconds(r.deadline) <= milliseconds(await clock(tx)))
         fail(409, 'room_finished');
       const entries = await tx.execute(sql`select id,full_name,email,user_id from roster where semester_id=${r.semester_id} and student_id=${studentId} for update`);
       let entry = entries[0];
+      if (!entry && await hasSimilarIndex(tx,room.semester_id,studentId)) fail(409, 'similar_index');
       const protectedRows = await tx.execute(sql`select u.id from users u left join staff st on st.user_id=u.id where (st.user_id is not null or u.github_id=${getEnv().PROFESSOR_GITHUB_ID}) and (u.id=${entry?.user_id ?? null}::uuid or exists(select 1 from roster rr where rr.user_id=u.id and lower(trim(rr.email))=${data.email}))`);
       if (protectedRows.length)
         fail(403, 'staff_forbidden');

@@ -23,6 +23,16 @@ test('publicly served authoring pages resolve links against their published cour
    const html=await read('materials/'+directory.name+'/'+file);
    if(!/<head[\s>]/i.test(html))continue;
    const week=directory.name.slice(-2);
+   if(Number(week)>=3 && Number(week)<=8) {
+    const path=`/lendet/2026-2027/mobile/java-${week}/${file}`;
+    assert.ok(html.includes('src="/assets/legacy-navigation.js"'));
+    assert.ok(html.includes('href="https://arbenl.github.io'+path+'"'));
+    assert.ok(html.includes('content="0;url='+path+'"'));
+    assert.ok(html.includes('href="'+path+'"'));
+    const target=await read(path.slice(1));
+    assert.ok(target.length>900 && !target.includes('legacy-navigation.js'));
+    continue;
+   }
    assert.ok(html.includes(`<base href="/lendet/2026-2027/mobile/java-${week}/`),`Direct source page ${directory.name}/${file} has broken relative resources`);
   }
  }
@@ -44,4 +54,19 @@ test('week 12 publication matches both shared calendars and the course hub',asyn
  }
  const article=(await read('lendet/2026-2027/mobile/index.html')).split('id="week-12"')[1].split('</article>')[0];
  assert.ok(article.includes(published?'Prezantimi dhe ushtrimet janë publikuar.':'Materialet ende nuk janë publikuar.'));
+});
+test('weekly submission links select their own GitHub dropdown option',async()=>{
+ const {readdir}=await import('node:fs/promises');
+ for(let week=1;week<=15;week++){
+  const dir='lendet/2026-2027/mobile/java-'+String(week).padStart(2,'0');
+  let found=0;
+  for(const file of await readdir(dir,{recursive:true})){
+   if(!file.endsWith('.html'))continue;
+   for(const [,href] of (await read(dir+'/'+file)).matchAll(/href="([^"]*template=mobile-submission.yml[^"]*)"/g)){
+    assert.equal(new URL(href.replaceAll('&amp;','&')).searchParams.get('week'),'Java '+week,file);
+    found++;
+   }
+  }
+  assert.ok(found>0,dir);
+ }
 });

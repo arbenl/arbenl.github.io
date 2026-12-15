@@ -100,7 +100,7 @@ async function waitForAdvisoryWait() {
 it.each(['session','student'])('rejects expired QR after waiting for the %s lock and rolls back creation',async lock=>{
  let enrollment:ReturnType<typeof registerClassroomStudent>;
  await sql.begin(async tx=>{
-  const key=lock==='session'?sessionId:JSON.stringify(['classroom-enroll',semesterId,'A-1']);
+  const key=lock==='session'?sessionId:JSON.stringify(['classroom-enroll',semesterId,'a1']);
   await tx`select pg_advisory_xact_lock(hashtextextended(${key},0))`;
   enrollment=registerClassroomStudent(input(),'1');
   // Attach a handler while the transaction is blocked to prevent unhandled rejection.
@@ -135,3 +135,9 @@ it('enrolls 70 simultaneous students behind one campus IP without merging identi
  expect(await sql`select id from classroom_registrations`).toHaveLength(70);
  expect(await sql`select id from attendance_records`).toHaveLength(0);
 },30000);
+it('serializes concurrent spelling variants without linking their profiles',async()=>{
+ const attempts=await Promise.allSettled(['AB-12/2024','ab 12 2024'].map((studentId,i)=>registerClassroomStudent({...input(),studentId,email:'example'+i+'@example.com'},'192.0.2.20')));
+ expect(attempts.filter(a=>a.status==='fulfilled')).toHaveLength(1);
+ expect(attempts.find(a=>a.status==='rejected')).toMatchObject({reason:{code:'similar_index'}});
+ expect(await sql`select id from roster`).toHaveLength(1);
+});

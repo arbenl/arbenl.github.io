@@ -1,10 +1,12 @@
 "use client";
 
+import { indexWarning } from "../lib/attendance/profile-keys";
 import { signIn } from "next-auth/react";
 import { type FormEvent, useEffect, useState } from "react";
 
 const registrationErrors: Record<string, string> = {
   invalid_qr: "QR-ja ka skaduar ose nuk është më aktive. Skano QR-në e re të profesorit.",
+  similar_index: indexWarning,
   profile_conflict: "Të dhënat nuk përputhen me profilin ekzistues. Kontrollo emrin, indeksin dhe emailin ose kërko ndihmën e profesorit.",
   invalid_registration: "Kontrollo emrin, mbiemrin, indeksin, grupin dhe emailin para se të provosh sërish.",
   staff_forbidden: "Kjo hyrje është vetëm për studentët. Profesori hyn nga faqja e mbrojtur me GitHub.",

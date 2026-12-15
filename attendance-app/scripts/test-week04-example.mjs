@@ -22,7 +22,7 @@ async function stop(){if(server){const stopped=once(server,'exit');server.kill('
 try {
  const files=new Map();
  for(const week of ['03','04']){
-  const html=await readFile(path.join(root,`materials/week-${week}/ushtrimet.html`),'utf8');
+  const html=await readFile(path.join(root,`lendet/2026-2027/mobile/java-${week}/ushtrimet.html`),'utf8');
   for(const [,file,section] of html.matchAll(/<section\b[^>]*data-example-file="([^"]+)"[^>]*>([\s\S]*?)<\/section>/g)){
    assert.ok(!file.includes('..'));files.set(file,decode(section.match(/<pre><code>([\s\S]*?)<\/code><\/pre>/)[1]));
   }

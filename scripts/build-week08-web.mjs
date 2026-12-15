@@ -32,6 +32,6 @@ Këtë pjesë e shpjegoj në klasë. Kontrolli automatik nuk verifikon vërtetë
 `;
 await writeFile(reportPath,report);
 
-await writeFile(dir+'/testimi-automatik.html',await readFile('materials/week-08/testimi-automatik.html'));
+// The authored demo and test pages live in the canonical week directory.
 
-for(const name of ['demonstrimi.html','demonstrimi.mjs']) await writeFile(dir+'/'+name,await readFile('materials/week-08/'+name));
+for(const name of ['demonstrimi.mjs']) await writeFile(dir+'/'+name,await readFile('materials/week-08/'+name));

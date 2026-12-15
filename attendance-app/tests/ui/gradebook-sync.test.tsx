@@ -66,3 +66,22 @@ it("reloads saved grades across tabs and filters out blank presentations but ret
     1,
   );
 });
+
+it("normalizes Albanian names and makes the CSV scope explicit", async () => {
+  const rows = ["Ëma Çela", "Ema Cela", "Test Three"].map((name,i)=>({
+    id:String(i+1), name, group:"G1", index:"TEST"+i, login:null,
+    accounts:[], tests:[null,null], version:0, manual:[null,null,null,null],
+  }));
+  vi.stubGlobal("fetch",async(url:string)=>Response.json(url.includes("?source=github") ? [] : rows));
+  render(<Gradebook />);
+  await screen.findByText("Ëma Çela");
+  fireEvent.change(screen.getByLabelText("Kërko studentin"),{target:{value:"ema cela"}});
+  expect(screen.getByText("Ëma Çela")).toBeTruthy();
+  expect(screen.getByText("Ema Cela")).toBeTruthy();
+  expect(screen.queryByText("Test Three")).toBeNull();
+  expect(screen.getByRole("button",{name:/Eksporto CSV · 2 nga 3 .*kërkim aktiv/})).toBeTruthy();
+  const option=screen.getByRole("option",{name:/Emra të përsëritur/}) as HTMLOptionElement;
+  fireEvent.change(screen.getByLabelText("Filtro regjistrin"),{target:{value:option.value}});
+  expect(screen.getByText("Ëma Çela")).toBeTruthy();
+  expect(screen.getByText("Ema Cela")).toBeTruthy();
+});
