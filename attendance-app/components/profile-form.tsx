@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import { SwitchAccount } from "./student-access";
 import { SignIn } from "./sign-in";
 
 interface SemesterOption {
@@ -34,6 +35,7 @@ export function ProfileForm({
   const [loadState, setLoadState] = useState<"loading" | "ready" | "auth" | "error">(
     "loading",
   );
+  const [conflict, setConflict] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [completed, setCompleted] = useState(false);
@@ -81,6 +83,7 @@ export function ProfileForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSubmitting(true);
+    setConflict(false);
     setMessage(null);
     const form = new FormData(event.currentTarget);
 
@@ -106,6 +109,7 @@ export function ProfileForm({
         return;
       }
       if (!response.ok) {
+        setConflict(response.status === 409);
         setMessage(body.error?.message ?? "Profili nuk mund të aktivizohet.");
         return;
       }
@@ -152,6 +156,10 @@ export function ProfileForm({
 
   return (
     <form aria-label="Aktivizo profilin" className="student-form" onSubmit={submit}>
+      {beforeClass && conflict && <div className="student-stack">
+        <p>Nëse je regjistruar më parë, mos ndrysho indeksin ose emailin. Zgjidh llogarinë e lidhur ose skano QR-në aktive për të hyrë me emailin e regjistruar.</p>
+        <SwitchAccount callbackUrl="/signin?callbackUrl=%2Fprogress" />
+      </div>}
       <p className="form-guidance">
         Regjistrohu vetëm një herë me emrin, mbiemrin dhe indeksin e saktë. Në orët e tjera mjafton të skanosh QR-në në shfletuesin ku ke hyrë.
       </p>

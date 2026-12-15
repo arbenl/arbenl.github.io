@@ -207,6 +207,11 @@ export function CheckInResult() {
     return (
       <div className="student-stack">
         <h2>Aktivizo profilin</h2>
+        <p>Je regjistruar më parë me QR dhe email? Hyr me të dhënat e profilit ekzistues në vend që të krijosh profil tjetër.</p>
+        <button type="button" className="student-control"
+          onClick={() => setView({ phase: "auth", token: view.token })}>
+          Hyr me QR dhe emailin e regjistruar
+        </button>
         <ProfileForm
           registrationPermit={view.registrationPermit}
           token={view.token}

@@ -27,3 +27,14 @@ it('recovers a failed profile load with an actionable retry instead of a permane
  fireEvent.click(screen.getByRole('button',{name:'Provo ngarkimin përsëri'}));
  await waitFor(()=>expect(screen.getByRole('button',{name:'Lidh GitHub-in tim'}).hasAttribute('disabled')).toBe(false));
 });
+
+it('allows retry if the GitHub provider returns an error without redirecting', async()=>{
+ vi.spyOn(globalThis,'fetch').mockResolvedValueOnce(Response.json({githubLogin:null,repository:null})).mockResolvedValueOnce(Response.json({ready:true}));
+ auth.signIn.mockResolvedValueOnce({ok:false,error:'OAuthSignin'});
+ const view=render(<StudentGitHubLink/>);
+ const button=await view.findByRole('button',{name:'Lidh GitHub-in tim'});
+ await waitFor(()=>expect(button.hasAttribute('disabled')).toBe(false));
+ fireEvent.click(button);
+ await view.findByText('Lidhja nuk filloi. Provo përsëri.');
+ expect(button.hasAttribute('disabled')).toBe(false);
+});

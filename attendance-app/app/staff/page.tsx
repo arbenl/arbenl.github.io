@@ -37,6 +37,7 @@ export default async function StaffPage({ searchParams }: {
         <nav className="course-actions" aria-label="Veprimet e profesorit">
           <Link className="admin-link" href="#course-qr-title">Hap QR-në e orës</Link>
           <Link className="secondary-link" href="/progress">Regjistri i studentëve</Link>
+          <Link className="admin-link" href="/staff/piket">Raportimi i pikëve</Link>
           <Link className="secondary-link" href="/staff/report">Raporti sipas javëve</Link>
           <a className="secondary-link" href="https://arbenl.github.io/lendet/2026-2027/mobile/">Materialet e lëndës</a>
         </nav>

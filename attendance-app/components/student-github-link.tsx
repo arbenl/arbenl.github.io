@@ -43,9 +43,11 @@ export function StudentGitHubLink() {
         body: JSON.stringify({ action: "start" }),
       });
       if (!r.ok) throw new Error();
-      await signIn("github", { callbackUrl: "/progress?github=linked", linkIntent: "student-github" });
+      const result = await signIn("github", { callbackUrl: "/progress?github=linked", linkIntent: "student-github" });
+      if (result?.error || result?.ok === false) throw new Error("link_failed");
     } catch {
       setMessage("Lidhja nuk filloi. Provo përsëri.");
+    } finally {
       setBusy(false);
     }
   }

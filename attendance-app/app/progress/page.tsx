@@ -36,10 +36,12 @@ export default async function ProgressPage({
           <p className="eyebrow">Mobile 2026/2027</p>
           <h1>Karta e studentit</h1>
           <p>
-            {needsActivation ? "GitHub-i u njoh. Për ta hapur kartën, plotëso profilin e lëndës një herë." : "Hyr me llogarinë tënde GitHub për të hapur kartën nga çdo telefon ose shfletues."}
+            {needsActivation ? "GitHub-i u njoh, por nuk u gjet një profil i lidhur me këtë llogari." : "Hyr me llogarinë tënde GitHub për të hapur kartën nga çdo telefon ose shfletues."}
           </p>
           {needsActivation ? <div className="student-stack">
-            <p>Ke hyrë me GitHub si <strong>{session?.user?.githubLogin}</strong>, por kjo llogari ende nuk ka profil në lëndë. Aktivizo profilin një herë ose skano QR-në aktive të profesorit në klasë.</p>
+            <p>Ke hyrë me GitHub si <strong>{session?.user?.githubLogin}</strong> dhe mund ta ndërrosh llogarinë më poshtë.</p>
+            <p>Nëse ke profil me QR dhe email, mos krijo profil të ri. Skano QR-në aktive të profesorit dhe zgjidh “Hyr me QR dhe emailin e regjistruar”. Përdor indeksin dhe emailin e profilit ekzistues.</p>
+            <p>Vetëm për regjistrimin e parë</p>
             <Link className="admin-link" href="/student/activate">Aktivizo profilin tim</Link>
           </div> : <SignIn callbackUrl="/progress" />}
           {session?.user && <SwitchAccount />}
@@ -92,6 +94,7 @@ export default async function ProgressPage({
         <SwitchAccount />
         {report.viewerIsStaff && (
           <p>
+            <Link className="admin-link" href="/staff/piket">Raportimi i pikëve</Link>{" "}
             <a className="admin-link" href="/api/staff/course-audit">
               Shkarko të dhënat për auditimin e gjithë klasës →
             </a>

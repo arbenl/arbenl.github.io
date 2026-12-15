@@ -829,7 +829,7 @@ async function activateRoster(
       throw error;
     }
     throw new AttendanceServiceError(409, "roster_mismatch",
-      "Ky indeks ose emaili është përdorur më parë. Nëse ke profil, hyr me të njëjtën llogari GitHub. Përndryshe përdor emailin tënd tjetër ose kontakto profesorin.");
+      "Ky indeks ose emaili është përdorur më parë. Nëse ke profil, hyr me të njëjtën llogari GitHub. Nëse je regjistruar me QR, skano QR-në aktive dhe përdor emailin e regjistruar. Nëse problemi vazhdon, kontakto profesorin.");
   }
 }
 

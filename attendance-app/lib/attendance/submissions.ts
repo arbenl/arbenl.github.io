@@ -106,6 +106,20 @@ export function mapSubmissionAccounts(
 export async function loadSubmissions(
   students: SubmissionAccountMapping[] = [],
 ): Promise<WeeklySubmission[]> {
+  return mapSubmissionAccounts(parseSubmissions(await fetchIssues()),students);
+}
+export async function loadGradedWork(){
+ const all=await fetchIssues();
+ const accepted=all.filter(i=>{
+ if(!/^\[MOBILE (?:DORËZIM|J02)\]/u.test(i.title))return false;
+ const repo=submittedRepository(i.body??"");
+ return repo?.split("/")[3]?.toLowerCase()===i.user.login.toLowerCase();
+ });
+ const work=parseSubmissions(accepted).map(i=>({author:i.githubId,week:i.week,issue:i.number}));
+ if(!work.length) throw Error("No verified submissions available");
+ return work;
+}
+async function fetchIssues(){
   const issues: SubmissionIssue[] = [];
   const headers: Record<string, string> = { Accept: "application/vnd.github+json" };
   const { GITHUB_ID, GITHUB_SECRET } = process.env;
@@ -115,8 +129,8 @@ export async function loadSubmissions(
   }
   // Read every page, including closed submissions. Never treat a failed page as no work.
   for (let page = 1; page <= 50; page += 1) {
-    const response = await fetch(
-      `https://api.github.com/repos/arbenl/arbenl-mobile-assignments-2026-2027/issues?state=all&since=2026-09-01T00:00:00Z&per_page=100&page=${page}`,
+    const url=`https://api.github.com/repos/arbenl/arbenl-mobile-assignments-2026-2027/issues?state=all&since=2026-09-01T00:00:00Z&sort=created&direction=asc&per_page=100&page=${page}`;
+    let response = await fetch(url,
       {
         headers,
         redirect: "error",
@@ -124,11 +138,15 @@ export async function loadSubmissions(
         signal: AbortSignal.timeout(15_000),
       },
     );
+    if(response.status===401 && headers.Authorization){
+      delete headers.Authorization;
+      response=await fetch(url,{headers,redirect:"error",next:{revalidate:300},signal:AbortSignal.timeout(15000)});
+    }
     if (!response.ok) throw new Error(`Submissions could not be loaded (GitHub HTTP ${response.status})`);
     const batch = (await response.json()) as SubmissionIssue[];
     issues.push(...batch);
     if (!response.headers.get("link")?.includes('rel="next"'))
-      return mapSubmissionAccounts(parseSubmissions(issues), students);
+      return issues;
   }
   throw new Error("Submission pagination exceeded the supported range");
 }

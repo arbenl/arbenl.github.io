@@ -1,0 +1,178 @@
+.shell {
+  color: #153248;
+  max-width: 1280px;
+  font-size: 1rem;
+}
+.shell header {
+  background: #122d46;
+  color: white;
+  padding: 1.6rem;
+  border-radius: 16px;
+}
+.shell header a,
+.shell header p {
+  color: #c4f1e7;
+}
+.shell header p {
+  margin: 1.5rem 0 0.3rem;
+}
+.shell h1 {
+  color: white;
+  font-size: clamp(1.75rem, 4vw, 2.6rem);
+  margin: 0;
+}
+.stats,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.stats div,
+.panel,
+.shell dialog {
+  border: 1px solid #dbe3e8;
+  border-radius: 16px;
+  background: #fff;
+  padding: 1.3rem;
+  color: inherit;
+}
+.stats strong {
+  display: block;
+  font-size: 2rem;
+}
+.tools,
+.week {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tools input {
+  flex: 1;
+  min-width: 14rem;
+}
+.shell :is(input, select, button) {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid #b4c6cf;
+  padding: 0.7rem 0.8rem;
+  min-height: 44px;
+  border-radius: 9px;
+  max-width: 100%;
+}
+.shell button {
+  cursor: pointer;
+  font-weight: 600;
+}
+.tools button:last-child {
+  background: #00695d;
+  color: white;
+}
+.shell button:hover {
+  text-decoration: underline;
+}
+.shell button:disabled {
+  opacity: 0.55;
+}
+.shell :focus-visible {
+  outline: 3px solid #db8421;
+  outline-offset: 2px;
+}
+.table {
+  overflow: auto;
+  max-height: 66vh;
+}
+.shell table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: left;
+}
+.shell th,
+.shell td,
+.week {
+  padding: 12px 9px;
+  border-bottom: 1px solid #dce5eb;
+}
+.shell thead th {
+  position: sticky;
+  top: 0;
+  background: #e8f1f4;
+  font-size: 0.9rem;
+}
+.shell small {
+  display: block;
+  font-weight: 400;
+  color: #52687c;
+  margin-top: 0.3rem;
+}
+.shell td strong,
+.week a {
+  color: #00695d;
+}
+.shell dialog {
+  width: min(94vw, 580px);
+  max-height: 90dvh;
+}
+.shell dialog::backdrop {
+  background: #0c233db3;
+}
+.fields {
+  grid-template-columns: 1fr 1fr;
+}
+.fields input {
+  width: 100%;
+  margin-top: 0.4rem;
+}
+.week {
+  justify-content: space-between;
+}
+.shell p {
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  .stats {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+  .stats div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.6rem 1rem;
+  }
+  .stats strong {
+    font-size: 1.3rem;
+  }
+  .panel {
+    padding: 0.8rem;
+  }
+  .shell tbody th {
+    position: sticky;
+    left: 0;
+    background: white;
+    white-space: normal;
+    min-width: 9rem;
+    max-width: 11rem;
+    overflow-wrap: anywhere;
+  }
+  .shell thead th {
+    z-index: 1;
+  }
+  .shell td,
+  .shell th {
+    padding: 9px;
+  }
+  .tools > * {
+    width: 100%;
+  }
+  .shell dialog {
+    padding: 1rem;
+  }
+  .fields {
+    gap: 0.6rem;
+  }
+}

@@ -1,0 +1,73 @@
+import { sql } from "drizzle-orm";
+import { CURRENT_COURSE } from "./current-course";
+import { getSubmissionAccounts } from "./submission-accounts";
+import type { Profile, Values } from "./gradebook";
+import type { StaffIdentity } from "../auth/session";
+const database = async () => (await import("../db/client")).db;
+export async function readRoster(staff: StaffIdentity) {
+  const db = await database();
+  const semesters = await db.execute(
+    sql`select id from semesters where title=${CURRENT_COURSE.title} and status='active'`,
+  );
+  if (semesters.length !== 1) throw Error("semester");
+  const semester = String(semesters[0].id);
+  const profiles =
+    await db.execute(sql`select r.id,r.full_name,r.group_name,r.student_id,u.github_id,u.github_username
+ from roster r left join users u on u.id=r.user_id where r.semester_id=${semester} and (u.github_id is null or u.github_id<>${staff.githubId}) order by r.full_name,r.id`);
+  const aliases = await getSubmissionAccounts(semester);
+  const results = await db.execute(
+    sql`select a.roster_id,a.week_number,max(a.score) as score from colloquium_attempts a join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester} and c.deadline<=clock_timestamp() and a.score is not null group by a.roster_id,a.week_number having count(*)=1`,
+  );
+  const [ready] = await db.execute(
+    sql`select to_regclass('public.course_grade_entries') is not null as ok`,
+  );
+  const grades = ready.ok
+    ? await db.execute(
+        sql`select distinct on (roster_id) roster_id,revision,marks from course_grade_entries where semester_id=${semester} order by roster_id,revision desc`,
+      )
+    : [];
+  return profiles.map((p): Profile => {
+    const g = grades.find((g) => g.roster_id === p.id);
+    return {
+      id: String(p.id),
+      name: String(p.full_name),
+      group: String(p.group_name),
+      index: String(p.student_id),
+      login: p.github_username ? String(p.github_username) : null,
+      accounts: [
+        ...(p.github_id ? [String(p.github_id)] : []),
+        ...aliases.filter((a) => a.rosterId === p.id).map((a) => a.githubId),
+      ],
+      tests: [7, 12].map((w) => {
+        const t = results.find(
+          (t) => t.roster_id === p.id && Number(t.week_number) === w,
+        );
+        return t ? Number(t.score) : null;
+      }),
+      manual: g ? (g.marks as Values) : [null, null, null, null],
+      version: Number(g?.revision ?? 0),
+    };
+  });
+}
+// Append-only professor overrides. Do not modify exam attempts, attendance or GitHub records.
+export async function saveMarks(
+  staff: StaffIdentity,
+  id: string,
+  version: number,
+  marks: Values,
+) {
+  const db = await database();
+  return db.transaction(async (tx) => {
+    const [target] = await tx.execute(
+      sql`select r.semester_id from roster r join semesters s on s.id=r.semester_id left join users u on u.id=r.user_id where r.id=${id} and s.title=${CURRENT_COURSE.title} and s.status='active' and (u.github_id is null or u.github_id<>${staff.githubId}) for update of r`,
+    );
+    if (!target) return false;
+    await tx.execute(
+      sql`create table if not exists course_grade_entries (semester_id uuid not null references semesters(id),roster_id uuid not null references roster(id),revision integer not null,marks jsonb not null,editor uuid not null references users(id),created_at timestamptz not null default now(),primary key(semester_id,roster_id,revision))`,
+    );
+    const inserted = await tx.execute(
+      sql`insert into course_grade_entries(semester_id,roster_id,revision,marks,editor) select ${target.semester_id},${id},${version + 1},${JSON.stringify(marks)}::jsonb,${staff.userId} where (select coalesce(max(revision),0) from course_grade_entries where semester_id=${target.semester_id} and roster_id=${id})=${version} on conflict do nothing returning revision`,
+    );
+    return inserted.length === 1;
+  });
+}

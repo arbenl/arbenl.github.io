@@ -448,3 +448,27 @@ for(const [status,label] of [['rejected','E refuzuar'],['excused','E arsyetuar']
  expect(view.queryByRole('heading',{name:'Vijueshmëria u konfirmua'})).toBeNull();
  expect(view.getByRole('link',{name:'Hap vijueshmërinë time'}).getAttribute('href')).toBe('/student');
 });
+
+it("recovers an unlinked GitHub session via the existing QR session without activating another profile", async () => {
+  window.history.replaceState({}, "", "/check-in#token="+TOKEN);
+  let attempts = 0;
+  const requests = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/semesters") return jsonResponse([{id:"test",title:"Test"}]);
+    if (url === "/api/classroom/status") return jsonResponse({enabled:true});
+    if (url !== "/api/check-in") throw new Error("Unexpected request");
+    return ++attempts === 1 ? checkInError("roster_not_activated", "Activate", 409) :
+      jsonResponse({sessionTitle:"QR", duplicate:false});
+  });
+  auth.signIn.mockResolvedValue({ok:true,error:null});
+  const view = render(<CheckInResult />);
+  fireEvent.click(await view.findByRole("button",{name:/Hyr me QR dhe emailin/}));
+  const form=await view.findByRole("form",{name:"Regjistrohu me QR"});
+  for(const [label,value] of [["Emri","Arta"],["Mbiemri","Test"],["Student ID","T01"],["Grupi i ushtrimeve","G1"],["Emaili i fakultetit ose emaili privat","test@example.org"]]){
+    fireEvent.change(view.getByLabelText(label),{target:{value}});
+  }
+  fireEvent.submit(form);
+  await view.findByRole("heading",{name:"Vijueshmëria u konfirmua"});
+  expect(auth.signIn).toHaveBeenCalledWith("classroom",expect.objectContaining({token:TOKEN}));
+  expect(attempts).toBe(2);
+  expect(requests.mock.calls.some(([url])=>url==="/api/roster/activate")).toBe(false);
+});
