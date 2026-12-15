@@ -35,7 +35,7 @@ export default async function CourseReportPage({ searchParams }: {
   const sessions = report.sessions.filter(s => s.week === week).sort((a, b) => a.title.localeCompare(b.title, "sq"));
   let submissions: Awaited<ReturnType<typeof loadSubmissions>> | null;
   try { submissions = await loadSubmissions(report.students); } catch { submissions = null; }
-  const weeklySubmissions = submissions?.filter(s => s.week === week) ?? [];
+  const weeklySubmissions = submissions?.filter(s => s.week === week && (report.viewerIsStaff || report.students.some(student => student.githubId === s.githubId))) ?? [];
   const present = new Set(report.present.map(r => `${r.rosterId}:${r.sessionId}`));
   const rosterAccounts = new Set(report.students.map(s => s.githubId));
   const unmatched = report.viewerIsStaff ? weeklySubmissions.filter(s => !rosterAccounts.has(s.githubId)).sort((a, b) => a.login.localeCompare(b.login)) : [];
@@ -53,7 +53,7 @@ export default async function CourseReportPage({ searchParams }: {
     </nav>
     <section className="admin-section" aria-labelledby="activity-week">
       <h2 id="activity-week">Java {week}</h2>
-      <p className="report-overview">{participants} studentë me pjesëmarrje të konfirmuar · {submissions ? `${weeklySubmissions.length} studentë me dorëzim` : "Dorëzimet përkohësisht të padisponueshme"}</p>
+      {report.viewerIsStaff && <p className="report-overview">{participants} studentë me pjesëmarrje të konfirmuar · {submissions ? `${weeklySubmissions.length} studentë me dorëzim` : "Dorëzimet përkohësisht të padisponueshme"}</p>}
       <p>“Dorëzimet totale deri tani” = javët e dorëzuara / javët e lëndës deri sot × 100. Përfshihen edhe javët vetëm për feedback; javët e ardhshme përjashtohen. Totali nuk ndryshon kur zgjedh javë tjetër. Kjo është evidencë dorëzimi, jo notë.</p>
       <details><summary>Si lexohet raporti?</summary><p>“Po” tregon check-in të konfirmuar. “—” tregon se nuk ka konfirmim në këtë orë; nuk është vendim për mungesën. “Nuk u gjet” do të thotë se nuk u gjet formular dorëzimi nga e njëjta llogari GitHub, jo se puna është vlerësuar. Dorëzimet përditësohen brenda 5 minutave.</p></details>
       {!sessions.length ? <p>Nuk ka ende orë të hapur ose të përfunduar këtë javë.</p> : null}
