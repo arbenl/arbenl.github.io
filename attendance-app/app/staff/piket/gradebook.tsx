@@ -13,6 +13,7 @@ import {
 import st from "./page.module.css";
 const endpoint = "/api/staff/piket";
 const show = (v: number | null) => v ?? "—";
+const syncKey = "mobile-2026:gradebook-updated";
 const filters = [
   "Të gjithë",
   "Pa dorëzime të vlefshme",
@@ -23,6 +24,8 @@ const filters = [
   "Për verifikim",
   "Indekse të ngjashme",
   "Pa prani të konfirmuar",
+  "Me prezantim të vlerësuar",
+  "Pa pikë prezantimi",
 ];
 function csvCell(v: unknown) {
   const s = String(v ?? "")
@@ -43,6 +46,70 @@ export default function Gradebook() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const modal = useRef<HTMLDialogElement>(null);
+  const [refresh, setRefresh] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  const [stale, setStale] = useState(false);
+  const pending = useRef(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("prezantimet") === "1")
+      select(9);
+    let timer: number;
+    function update() {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        if (document.hidden) return;
+        if (modal.current?.open) {
+          pending.current = true;
+          return;
+        }
+        setRefresh((n) => n + 1);
+      }, 120);
+    }
+    function sync(e: StorageEvent) {
+      if (e.key === syncKey) update();
+    }
+    window.addEventListener("storage", sync);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("focus", update);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, []);
+  useEffect(() => {
+    const c = new AbortController();
+    setRefreshing(true);
+    fetch(endpoint, { cache: "no-store", signal: c.signal })
+      .then(async (res) => {
+        if (!res.ok) throw Error();
+        const data: Profile[] = await res.json();
+        if (c.signal.aborted) return;
+        if (modal.current?.open) {
+          pending.current = true;
+          return;
+        }
+        setPeople((old) => {
+          const known = new Map(old.map((p) => [p.id, p]));
+          return data.map((p) => {
+            const prior = known.get(p.id);
+            return prior && prior.version > p.version ? prior : p;
+          });
+        });
+        setFailed(false);
+        setStale(false);
+      })
+      .catch(() => {
+        if (c.signal.aborted) return;
+        if (refresh === 0) setFailed(true);
+        else setStale(true);
+      })
+      .finally(() => {
+        if (!c.signal.aborted) setRefreshing(false);
+      });
+    return () => c.abort();
+  }, [refresh]);
   useEffect(() => {
     const c = new AbortController();
     async function get(path: string) {
@@ -53,11 +120,6 @@ export default function Gradebook() {
       if (!res.ok) throw Error();
       return res.json();
     }
-    get("")
-      .then(setPeople)
-      .catch(() => {
-        if (!c.signal.aborted) setFailed(true);
-      });
     get("?source=github")
       .then(setWork)
       .catch(() => {
@@ -87,6 +149,8 @@ export default function Gradebook() {
         !r.verified,
         r.similarIndex,
         r.attendance?.present === 0,
+        r.points[3] != null,
+        r.points[3] == null,
       ][filter] &&
       [r.name, r.login, r.index, r.group]
         .join(" ")
@@ -193,6 +257,12 @@ export default function Gradebook() {
           r.id === current.id ? { ...r, version, manual: marks } : r,
         ),
       );
+      try {
+        // Other tabs fetch their own authorized data. No grades or identifiers are shared.
+        localStorage.setItem(syncKey, String(Date.now()));
+      } catch {
+        /* Focus refresh still works when storage is blocked. */
+      }
       modal.current?.close();
       setNotice("Pikët u ruajtën për " + current.name + ".");
     } catch {
@@ -214,10 +284,13 @@ export default function Gradebook() {
         <p className="eyebrow">Mobile 2026/27 · Vetëm për profesorin</p>
         <h1>Raportimi i pikëve</h1>
       </header>
-      {failed ? (
+      {failed || (stale && !people.length) ? (
         <p role="alert">
           Regjistri nuk u lexua.{" "}
           <Link href="/signin?callbackUrl=/staff/piket">Kontrollo hyrjen</Link>
+          <button onClick={() => setRefresh((n) => n + 1)}>
+            Provo përsëri
+          </button>
         </p>
       ) : !people.length ? (
         <p role="status">Po lexohet regjistri…</p>
@@ -265,11 +338,27 @@ export default function Gradebook() {
                   </option>
                 ))}
               </select>
+              <button
+                disabled={refreshing}
+                onClick={() => setRefresh((n) => n + 1)}
+              >
+                {refreshing ? "Po rifreskohen pikët…" : "Rifresko pikët"}
+              </button>
               <button onClick={exportCsv} disabled={!visible.length || loading}>
                 Eksporto CSV ↓
               </button>
             </div>
+            {stale && (
+              <p role="alert">
+                Pikët nuk u rifreskuan. Provo përsëri ose kontrollo hyrjen.
+              </p>
+            )}
             <p role="status">
+              <strong>
+                Prezantime të vlerësuara ·{" "}
+                {rows.filter((r) => r.points[3] != null).length}/{rows.length}
+              </strong>
+              {" · "}
               {visible.length} nga {rows.length} profile.{" "}
               {loading
                 ? "Po lexohen dorëzimet…"
@@ -421,7 +510,13 @@ export default function Gradebook() {
         onCancel={(e) => {
           if (busy) e.preventDefault();
         }}
-        onClose={() => setEdit("")}
+        onClose={() => {
+          setEdit("");
+          if (pending.current) {
+            pending.current = false;
+            setRefresh((n) => n + 1);
+          }
+        }}
       >
         {current && (
           <form
