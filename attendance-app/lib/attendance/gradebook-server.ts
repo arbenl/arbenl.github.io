@@ -81,3 +81,18 @@ export async function saveMarks(
     return inserted.length === 1;
   });
 }
+
+// Only accept the server-resolved membership of the current viewer.
+export async function readOwnMarks(report: {viewerIsStaff:boolean;viewerRosterId:string|null;students:{rosterId:string}[]}):Promise<Values>{
+ const id=report.viewerRosterId
+ if(report.viewerIsStaff||!id||report.students.length!==1||report.students[0].rosterId!==id) throw Error('membership')
+ const db=await database()
+ const [table]=await db.execute(sql`select to_regclass('public.course_grade_entries') is not null as ok`)
+ if(!table.ok)return [null,null,null,null]
+ const [entry]=await db.execute(sql`select g.marks from course_grade_entries g
+ join roster r on r.id=g.roster_id and r.semester_id=g.semester_id
+ join semesters s on s.id=r.semester_id
+ where r.id=${id} and s.title=${CURRENT_COURSE.title} and s.status='active'
+ order by g.revision desc limit 1`)
+ return entry ? entry.marks as Values : [null,null,null,null]
+}

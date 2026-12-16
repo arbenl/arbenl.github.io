@@ -8,10 +8,15 @@ import {
   AttendanceServiceError,
 } from "../../lib/attendance/service";
 import { getCurrentSession } from "../../lib/auth/session";
-import { loadSubmissions } from "../../lib/attendance/submissions";
+import { loadStudentWork,loadSubmissions } from "../../lib/attendance/submissions";
 import { progressResults } from "../../lib/colloquium/service";
 import { progressCards } from "../../lib/attendance/progress";
 import { StudentProgress } from "../../components/student-progress";
+import StudentDashboard from "../../components/student-dashboard";
+import {studentDashboard} from "../../lib/attendance/student-dashboard";
+import {readOwnMarks} from "../../lib/attendance/gradebook-server";
+import "./dashboard.css";
+export const metadata={title:"Karta ime · Mobile 2026/2027 · AAB",robots:{index:false}};
 export const dynamic = "force-dynamic";
 export default async function ProgressPage({
   searchParams,
@@ -63,6 +68,17 @@ export default async function ProgressPage({
         </section>
       </main>
     );
+  }
+  if(!report.viewerIsStaff){
+    const viewer=report.students.find(student=>student.rosterId===report.viewerRosterId)
+    if(!viewer||report.students.length!==1)return <main className="page-shell" id="permbajtja-kryesore"><h1>Profili nuk u gjet</h1><SwitchAccount/></main>
+    const [work,results,manual]=await Promise.all([
+      viewer.githubId&&!viewer.ambiguous?loadStudentWork([viewer]).catch(()=>null):null,
+      progressResults(session).catch(()=>null),
+      readOwnMarks(report).catch(()=>null)
+    ])
+    const [card]=progressCards(report,work?.submissions??null,results)
+    return <StudentDashboard data={studentDashboard(card,viewer,work?.verified??null,manual)} status={githubStatus}/>
   }
   const [submissions, tests] = await Promise.allSettled([
     loadSubmissions(report.students),

@@ -74,3 +74,27 @@ test('role navigation fits narrow phones with larger browser fonts',async({page}
   await expect(page.getByRole('navigation',{name:'Navigimi kryesor'}).getByRole('link',{name:'Profesori · Paneli'})).toBeVisible();
  }
 });
+
+test('the student dashboard displays only the current student’s latest marks',async({page},info)=>{
+ await setup(page)
+ const [first]=await sql`select id from roster where student_id='ROLE-001'`
+ for(const [version,mark] of [32,38].entries()){
+  expect((await api(page,'/api/staff/piket','POST',{id:first.id,version,marks:[8,9,7,mark]})).status).toBe(200)
+ }
+ for(const persona of ['studentOne','studentTwo'] as const){
+  await login(page,persona)
+  await page.goto('/progress')
+  const presentation=page.locator('.marks .line').last()
+  await expect(presentation).toContainText(persona==='studentOne'?'38 / 40':'Në pritje')
+  for(const width of [390,1366]){
+   await page.setViewportSize({width,height:850})
+   await expect(page.locator('.a2')).toBeVisible()
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+   if(persona==='studentOne')await page.screenshot({path:info.outputPath('a2-'+width+'.png'),fullPage:true})
+  }
+  for(const label of ['Pikët','Detyrat','Vijueshmëria','Karta ime']){
+   await page.locator('.tab').getByText(label,{exact:true}).click()
+   await expect(page.locator('.tab [aria-current]')).toHaveText(label)
+  }
+ }
+})

@@ -1611,9 +1611,16 @@ async function getCourseActivityReport(session: Session | null) {
   const ofStatus = (status:string) => scoped.filter(r=>r.status===status).map(({rosterId,sessionId})=>({rosterId,sessionId}));
   const {getSubmissionAccounts}=await import('./submission-accounts');
   const submissionAccounts=await getSubmissionAccounts(semester.id);
+  const owners=new Map<string,Set<string>>()
+  for(const {githubId,rosterId} of [...students,...submissionAccounts]){
+    if(!githubId)continue
+    if(!owners.has(githubId))owners.set(githubId,new Set())
+    owners.get(githubId)!.add(rosterId)
+  }
   const mappedStudents=students.filter(s=>s.githubId!==getEnv().PROFESSOR_GITHUB_ID && (isProfessor || s.rosterId===membership?.id)).map(student=>{
     const accounts=submissionAccounts.filter(a=>a.rosterId===student.rosterId);
-    return {...student,loginGithubId:student.githubId,githubId:student.githubId??accounts[0]?.githubId??null,submissionGithubIds:accounts.map(a=>a.githubId),submissionLogins:accounts.map(a=>a.login)};
+    const ambiguous=[student.githubId,...accounts.map(a=>a.githubId)].some(id=>id && (owners.get(id)?.size??0)>1)
+    return {...student,ambiguous,loginGithubId:student.githubId,githubId:student.githubId??accounts[0]?.githubId??null,submissionGithubIds:accounts.map(a=>a.githubId),submissionLogins:accounts.map(a=>a.login)};
   });
   return { viewerIsStaff:isProfessor, viewerRosterId: isProfessor ? null : membership?.id ?? null, students: mappedStudents.sort((a, b) => a.fullName.localeCompare(b.fullName, "sq", { sensitivity: "base" })), sessions:sessions.map(s=>({...s,hasEvidence:evidence.has(s.id)})), present:ofStatus("present"), excused:ofStatus("excused") };
 }

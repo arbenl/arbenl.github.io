@@ -44,6 +44,7 @@ export function progressCards(
   const weeks = CURRENT_COURSE_DATES.filter((w) => w.date <= today).map(
     (w) => w.week,
   );
+  const upcoming = CURRENT_COURSE_DATES.find(w=>w.date>=today)?.week;
   const sessions = new Map(report.sessions.map((s) => [s.id, s]));
   const visible = report.viewerIsStaff === false || report.viewerRosterId
     ? report.students.filter(s=>s.rosterId===report.viewerRosterId)
@@ -67,7 +68,12 @@ export function progressCards(
       : submissions === null
         ? "unavailable"
         : "available";
-    const work = weeks.map((week) => {
+    // A student can submit the upcoming assignment before the scheduled class.
+    const submittedEarly = upcoming && !weeks.includes(upcoming) &&
+      student.rosterId === report.viewerRosterId && student.githubId &&
+      submissions?.some(s=>s.githubId === student.githubId && s.week === upcoming);
+    const visibleWeeks = submittedEarly ? [...weeks, upcoming] : weeks;
+    const work = visibleWeeks.map((week) => {
       const submission = submissionAccess === "available"
         ? submissions?.find((item) => item.githubId === student.githubId && item.week === week)
         : undefined;
@@ -98,9 +104,9 @@ export function progressCards(
       work,
       submissionAccess,
       percentage:
-        submissions === null || !student.githubId || !weeks.length
+        submissions === null || !student.githubId || !visibleWeeks.length
           ? null
-          : Math.round((submitted / weeks.length) * 100),
+          : Math.round((submitted / visibleWeeks.length) * 100),
       submitted,
       tests: tests?.filter((t) => t.rosterId === student.rosterId) ?? null,
       attendance: report.sessions.map(s=>{

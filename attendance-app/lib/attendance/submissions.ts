@@ -109,7 +109,9 @@ export async function loadSubmissions(
   return mapSubmissionAccounts(parseSubmissions(await fetchIssues()),students);
 }
 export async function loadGradedWork(){
- const all=await fetchIssues();
+ return gradedWork(await fetchIssues());
+}
+function gradedWork(all:SubmissionIssue[]){
  const accepted=all.filter(i=>{
  if(String(i.user.id)===process.env.PROFESSOR_GITHUB_ID || /^\[MOBILE DORËZIM\] TEST TEKNIK\b/iu.test(i.title))return false;
  if(!/^\[MOBILE (?:DORËZIM|J02)\]/u.test(i.title))return false;
@@ -155,4 +157,13 @@ async function fetchIssues(){
     cursor = after ? "&after=" + encodeURIComponent(after) : "";
   }
   throw new Error("Submission pagination exceeded the supported range");
+}
+
+// One snapshot for the submission history and the stricter gradebook rules.
+export async function loadStudentWork(students:SubmissionAccountMapping[]){
+ const issues=await fetchIssues()
+ const submissions=mapSubmissionAccounts(parseSubmissions(issues),students)
+ let verified=null
+ try{verified=gradedWork(issues)}catch{ /* No verified work is not a score of zero. */ }
+ return {submissions,verified}
 }
