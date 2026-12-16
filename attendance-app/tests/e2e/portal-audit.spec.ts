@@ -36,6 +36,12 @@ for(const width of [375,1280])test(`student journey, accurate publication and se
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto(site.origin+'/');
  await page.screenshot({path:info.outputPath(`00-portal-entry-${width}.png`)});
+ await expect(page.locator('#focus .badge')).toHaveText('Java 10');
+ await expect(page.locator('.tabs a[aria-current]')).toHaveText('Student');
+ await fits(page,width);
+ if(width<761)await page.getByRole('link',{name:'Menuja'}).click();
+ await page.getByRole('link',{name:/^Lëndët/}).click();
+ await expect(page).toHaveURL(site.origin+'/lendet/');
  await page.getByLabel('Viti akademik').selectOption('2025-2026');await page.getByLabel('Kërko lëndën').fill('mobile');
  await expect(page.locator('[data-course]:visible')).toHaveCount(1);await expect(page.getByRole('link',{name:'Udhëzim për provim',exact:true}).first()).toBeVisible();
  await page.locator('[data-course]:visible').scrollIntoViewIfNeeded();

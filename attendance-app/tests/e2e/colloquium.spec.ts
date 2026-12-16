@@ -95,7 +95,8 @@ for (const width of [320, 375, 430]) {
    await sql`update colloquium_rooms set started_at = now() - interval '601 seconds', deadline = now() - interval '1 second' where group_name = 'G1'`;
    await expect(student.getByRole('cell', { name: /\/10$/ })).toBeVisible();
    await expect(student.getByRole('rowheader', { name: 'Test Student' })).toBeVisible();
-   await expect(professor.getByRole('rowheader', { name: 'Test Student' })).toBeVisible();
+   // The staff panel polls results every 10 s. Allow a full interval plus network time.
+   await expect(professor.getByRole('rowheader', { name: 'Test Student' })).toBeVisible({timeout:15000});
    await noOverflow(professor);
    await student.reload();
    await expect(student.getByRole('rowheader', { name: 'Test Student' })).toBeVisible();
