@@ -123,3 +123,12 @@ test('current Mobile course submission links use the 2026-2027 repository',async
  const week6=await read('lendet/2026-2027/mobile/java-06/ushtrimet.html');
  assert.ok(week6.includes('arbenl-mobile-assignments-2026-2027/issues/new?template=mobile-submission.yml&amp;week=Java%206'));
 });
+test('Week 14 keeps Arta as passenger and Dritoni as driver of U7',async()=>{
+ const week='lendet/2026-2027/mobile/java-14/';
+ for(const file of ['prezantimi-ligjerates.html','prezantimi-ushtrimeve.html','ushtrimet.html','demo.html']){
+  const page=await read(week+file);
+  assert.match(page,/Arta · K2 · Në pritje|Arta kërkon vend në U7/,file);
+  assert.match(page,/Dritoni · (?:vozitës i )?U7/,file);
+  assert.doesNotMatch(page,/Arta (?:pranon|ofron)|Beni kërkon vend/,file);
+ }
+});

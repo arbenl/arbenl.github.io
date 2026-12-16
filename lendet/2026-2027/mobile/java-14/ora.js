@@ -24,7 +24,7 @@ if($('next')){
 }
 if($('variant')){
  const results=[...document.querySelectorAll('.result')],state=[null,null,null]
- const trials=[['Arta',1],['Arta',0],['Beni',1]]
+ const trials=[['Dritoni',1],['Dritoni',0],['Beni',1]]
  const expected=[[200,0,'E pranuar'],[409,0,'Në pritje'],[403,1,'Në pritje']]
  function decide(){
   $('decision').textContent=state.includes(false)?'NDALO · Korrigjo gabimin dhe përsërit provat.':state.includes(null)?'Vendimi pret edhe '+state.filter(x=>x===null).length+' prova.':'3/3 · Kalo te build-i dhe verifiko versionin në telefon. Modeli nuk publikon kod.'
@@ -33,7 +33,7 @@ if($('variant')){
  function run(i){
   const [driver,seats]=trials[i],v=$('variant').selectedIndex
   let actual
-  if(driver!=='Arta'&&v!==3)actual=[403,seats,'Në pritje']
+  if(driver!=='Dritoni'&&v!==3)actual=[403,seats,'Në pritje']
   else if(seats===0&&v!==2)actual=[409,seats,'Në pritje']
   else actual=[200,v===1?seats:seats-1,'E pranuar']
   const ok=actual.every((x,k)=>x===expected[i][k])
