@@ -38,9 +38,8 @@ async function assetUrl(file) {
   const version=createHash('sha256').update(await readFile('assets/'+file)).digest('hex').slice(0,12);
   return `/assets/${file}?v=${version}`;
 }
-const professor=await readFile('profesor.html','utf8');
-await writeFile('profesor.html',professor.replace('</h1>', '</h1>'+focus.replace('më poshtë','të lëndës').replace('id="course-focus"', 'id="course-focus" data-professor'))
-  .replace('</head>',`<link rel="icon" href="/img/aab_logo.png"><script type="module" src="${await assetUrl('course-focus.mjs')}"></script></head>`));
+const { buildHome } = await import('./build-home.mjs');
+await buildHome(weeks,plan,assetUrl);
 hub=hub.replace('</head>',`<link rel="stylesheet" href="${await assetUrl('mobile-hub.css')}"><script type="module" src="${await assetUrl('course-focus.mjs')}"></script></head>`);
 for (const week of weeks) {
   const links = [[week.lectureUrl, 'Ligjërata'], [week.labUrl, 'Ushtrimet']]

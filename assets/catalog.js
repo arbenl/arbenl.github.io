@@ -10,7 +10,7 @@ function filter() {
     if (!card.hidden) count++;
   }
   const results = document.querySelector('#results');
-  if (results) results.textContent = count ? `${count} lëndë të gjetura` : 'Nuk u gjet asnjë lëndë. Provo një emër ose vit tjetër.';
+  if (results) results.textContent = count === 1 ? "1 lëndë e gjetur" : count ? `${count} lëndë të gjetura` : 'Nuk u gjet asnjë lëndë. Provo një emër ose vit tjetër.';
 }
 query?.addEventListener('input', filter);
 year?.addEventListener('change', filter);
@@ -26,3 +26,10 @@ if (location.pathname === '/' || location.pathname === '/index.html') {
   else if (hash === 'curriculum' || hash === 'student-start') location.replace('/lendet/2026-2027/mobile/#javet');
   else if (legacyHashes.has(hash)) location.replace('/lendet/2026-2027/mobile/syllabus.html' + location.search + location.hash);
 }
+
+function openTarget(){
+ const target=document.getElementById(location.hash.slice(1));
+ if(target?.tagName==='DETAILS'){target.open=true;target.scrollIntoView({block:'center'});}
+}
+window.addEventListener('hashchange',openTarget);
+openTarget();

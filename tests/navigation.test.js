@@ -22,12 +22,14 @@ test('week 2 old links redirect to Mobile and current materials stay out of MCC'
  assert.ok((await read('lendet/2026-2027/mobile/java-02/prezantimi-ushtrimeve.html')).includes('Ushtrimet 2 · RideShare'));
  const mcc=await read('lendet/2026-2027/mccc/index.html');assert.ok(mcc.includes('ende nuk janë publikuar'));assert.ok(!mcc.includes('.pptx'));
 });
-test('professor navigation points only to the authenticated staff panel',async()=>{
+test('professor landing links to authenticated staff tools without exposing QR links',async()=>{
  const html=await read('profesor.html');
  assert.ok(html.includes('https://aab-mobile-attendance.vercel.app/staff'));
  assert.ok(!html.includes('/staff/qr?'));
  const home=await read('index.html');
- assert.ok(home.includes('href="https://aab-mobile-attendance.vercel.app/staff">Jam profesor · Hap orën'));
+ assert.match(home, /<a href="\/profesor.html"[^>]*>.*?Profesor<\/a>/);
+ assert.ok(html.includes('href="https://aab-mobile-attendance.vercel.app/staff/piket"'));
+ assert.ok(!home.includes('/staff/qr?'));
  assert.ok(! (await read('lendet/2026-2027/mobile/index.html')).includes('/staff/qr'));
 });
 
@@ -131,4 +133,23 @@ test('Week 14 keeps Arta as passenger and Dritoni as driver of U7',async()=>{
   assert.match(page,/Dritoni · (?:vozitës i )?U7/,file);
   assert.doesNotMatch(page,/Arta (?:pranon|ofron)|Beni kërkon vend/,file);
  }
+});
+test('home views follow the shared schedule and separate submission from classroom tools',async()=>{
+ const {weeks}=JSON.parse(await read('assets/course-schedule.json'));
+ for(const [file,prof] of [['index.html',false],['profesor.html',true]]){
+  const page=await read(file);
+  const blocks=[...page.matchAll(/<template data-week="(\d+)" data-date="([^"]+)">([\s\S]*?)<\/template>/g)];
+  assert.equal(blocks.length,weeks.length);
+  for(const [index,w] of weeks.entries()){
+   const [,number,date,html]=blocks[index];
+   assert.equal(+number,w.week);
+   assert.equal(date,w.date);
+   if(w.lectureUrl)assert.ok(html.includes(w.lectureUrl));
+   if(w.labUrl)assert.ok(html.includes(prof?w.weekUrl+'prezantimi-ushtrimeve.html':w.labUrl));
+   assert.equal(html.includes('issues/new?'),!prof&&w.published!==false);
+   if(!prof&&w.published!==false)assert.ok(html.includes('week=Java%20'+w.week+'"'));
+  }
+ }
+ const catalog=await read('lendet/index.html');
+ for(const year of ['2025-2026','2026-2027'])assert.ok(catalog.includes('<option value="'+year+'">'));
 });
