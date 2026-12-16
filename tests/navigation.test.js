@@ -61,6 +61,17 @@ test('each of fifteen weeks has a home and a consistent submission path',async()
    assert.match(await read('lendet/2026-2027/mobile/java-11/java-11-model.md'),/### Prova 1: Rasti 1/);
    continue;
   }
+  if(week===14){
+   for(const path of ['prezantimi-ligjerates.html','ushtrimet.html','prezantimi-ushtrimeve.html','ushtrimet.html#dorezimi','demo.html','Ligjerata-14.pdf','Ushtrimet-14.pdf','java-14-model.md']){
+    assert.ok(page.includes(`href="${path}"`),`week 14: missing ${path}`);
+   }
+   const exercises=await read('lendet/2026-2027/mobile/java-14/ushtrimet.html');
+   for(const text of ['id="dorezimi"','week=Java%2014','rikontrollo','java-14.md','Rasti 1','Rasti 2','Rasti 3'])assert.ok(exercises.includes(text),text);
+   const schedule=JSON.parse(await read('assets/course-schedule.json')).weeks[13];
+   assert.equal(schedule.lectureUrl,'/lendet/2026-2027/mobile/java-14/prezantimi-ligjerates.html');
+   assert.equal(schedule.labUrl,'/lendet/2026-2027/mobile/java-14/ushtrimet.html');
+   continue;
+  }
   if(week===13){
    for(const path of ['prezantimi-ligjerates.html','ushtrimet.html','prezantimi-ushtrimeve.html','ushtrimet.html#dorezimi']){
     assert.ok(page.includes(`href="${path}"`),`week 13: missing ${path}`);

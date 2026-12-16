@@ -1,23 +1,29 @@
 # RideShare — Java 14
 
 ## Çfarë ndërtova
-[PLOTËSO] Përshkruaj ndryshimin e kësaj jave me fjalët e tua.
+[PLOTËSO] Çfarë ndryshova nga Java 13 dhe përse?
 
-## Provat që bëra
-### Prova 1: Testet dhe ndërtimi përfundojnë me sukses.
-[PLOTËSO] Hapat, rezultati i pritur dhe çfarë ndodhi.
+## Prova 1 — Testet dhe ndërtimi
+[PLOTËSO] Skedari i testit, komanda, commit-i i testuar dhe rezultati i npm run build.
 
-### Prova 2: Demoja publike hapet dhe rrjedha kryesore funksionon.
-[PLOTËSO] Hapat, rezultati i pritur dhe çfarë ndodhi.
+| Rasti | Gjendja dhe veprimi | Pritshmëria | Rezultati real pas rileximit | Niveli i provës |
+| --- | --- | --- | --- | --- |
+| 1 · Pranimi i vlefshëm | | | | |
+| 2 · Vendi i fundit është zënë | | | | |
+| 3 · Shoferi tjetër nuk ka leje | | | | |
 
-### Prova 3: README shpjegon nisjen lokale pa publikuar sekrete.
-[PLOTËSO] Hapat, rezultati i pritur dhe çfarë ndodhi.
+[PLOTËSO] Cili test e kapi gabimin e përkohshëm? Çfarë pritej dhe çfarë ndodhi? Çfarë tregoi ritestimi?
+[PLOTËSO] Si e kontrollova versionin para publikimit? Shënoj nëse vendimi ishte manual ose automatik. Lidhja me ekzekutimin e CI, nëse ka.
 
-## Ku gjendet puna
-[PLOTËSO] Shëno skedarët kryesorë dhe linkun e demonstrimit nëse është publikuar.
+## Prova 2 — Demonstrimi publik
+[PLOTËSO] Adresa publike, commit-i i publikuar, pajisja dhe shfletuesi.
+[PLOTËSO] Si kërkova dhe pranova një vend? Çfarë treguan të dyja pamjet pas rifreskimit?
 
-## Çfarë mbetet për përmirësim
-[PLOTËSO] Një kufizim ose gabim që vure re dhe hapi i ardhshëm.
+## Prova 3 — Udhëzimet në README
+[PLOTËSO] Rruga e projektit, instalimi, nisja dhe mënyra e provës. Vetëm emrat e variablave pa vlerat private.
 
-## Ndihma nga AI (Artificial Intelligence – inteligjencë artificiale)
-[PLOTËSO] Çfarë ndihme more dhe çfarë verifikove vetë, ose: Nuk përdora AI.
+## Kufizimet dhe hapi i ardhshëm
+[PLOTËSO] Çfarë nuk kam verifikuar? Si do ta provoj?
+
+## Përdorimi i AI
+[PLOTËSO] Çfarë ndihme mora dhe çfarë verifikova vetë? Nëse nuk e përdora, e shënoj.

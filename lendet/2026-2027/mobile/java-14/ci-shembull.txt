@@ -1,0 +1,30 @@
+# Shembull për lexim dhe përshtatje në repository-n personal.
+# Vendndodhja pas përshtatjes është .github/workflows/kontrolli.yml
+# Shembulli supozon Node 24, npm, package-lock.json dhe skriptet test e build.
+# Përdor versionin e Node të projektit. Ky kontroll nuk publikon në Vercel.
+name: Kontrolli i projektit
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  provo:
+    runs-on: ubuntu-latest
+    # Nëse package.json ndodhet në aplikacioni/, aktivizo tre rreshtat vijues.
+    # defaults:
+    #   run:
+    #     working-directory: aplikacioni
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+# Diskutim
+# 1. Çfarë ndodh me hapin e fundit nëse dështon testi i dytë?
+# 2. Ku e gjen commit-in e kontrolluar?
+# 3. Si e verifikon që Vercel ka publikuar pikërisht atë commit?
+# Për testet që kërkojnë PostgreSQL, përgatit veçmas një mjedis të izoluar
+# me të dhëna fiktive. Ky shembull nuk krijon databazë ose sekrete.
