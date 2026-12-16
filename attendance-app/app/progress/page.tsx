@@ -1,3 +1,4 @@
+import { FacultyNav } from "../../components/faculty-nav";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignIn } from "../../components/sign-in";
@@ -90,7 +91,8 @@ export default async function ProgressPage({
     tests.status === "fulfilled" ? tests.value : null,
   );
   return (
-    <main className="admin-shell" id="permbajtja-kryesore">
+    <main className="admin-shell people-page" id="permbajtja-kryesore">
+      <FacultyNav active="/progress"/>
       <header className="admin-page-header">
         <p className="eyebrow">Programimi për Pajisje Mobile · 2026/2027</p>
         <h1>

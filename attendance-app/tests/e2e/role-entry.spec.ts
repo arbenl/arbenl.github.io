@@ -42,7 +42,7 @@ for(const width of [320,375,1280]){
    await expect(page.getByText('Karta jote',{exact:true})).toBeVisible();
    await page.reload();await expect(page.getByRole('heading',{name,exact:true})).toBeVisible();
    await page.goto('/student');await expect(page.getByText('Profili i studentit',{exact:true})).toBeVisible();
-   await page.goto('/staff');await expect(page.getByRole('heading',{name:'Staff access required'})).toBeVisible();
+   await page.goto('/staff');await expect(page.getByRole('heading',{name:'Kërkohet hyrja e profesorit'})).toBeVisible();
    expect((await api(page,'/api/course/launch','POST',{week:10,kind:'lab',group:'G1'})).status).toBe(403);
    await page.getByRole('link',{name:'Hyr me GitHub',exact:true}).click();
    await expect(page.getByText(/Kjo llogari nuk ka qasje si profesor/)).toBeVisible();
@@ -81,9 +81,23 @@ test('the student dashboard displays only the current student’s latest marks',
  for(const [version,mark] of [32,38].entries()){
   expect((await api(page,'/api/staff/piket','POST',{id:first.id,version,marks:[8,9,7,mark]})).status).toBe(200)
  }
+ await page.route('**/api/staff/piket?source=github',route=>route.fulfill({json:[]}))
+ await page.goto('/staff/piket')
+ const row=page.getByRole('row').filter({hasText:'Arta Kola'})
+ await expect(row.locator('td[data-label="Totali /100"]')).toHaveText('62')
+ for(const width of [390,1366]){
+  await page.setViewportSize({width,height:900})
+  await expect(page.locator('.faculty-nav')).toHaveCount(1)
+  await page.evaluate(()=>document.fonts.ready)
+  await page.screenshot({path:info.outputPath('same-state-'+width+'.png'),fullPage:width===390})
+ }
  for(const persona of ['studentOne','studentTwo'] as const){
   await login(page,persona)
   await page.goto('/progress')
+  if(persona==='studentOne'){
+   await expect(page.locator('.metrics')).toContainText('62')
+   await expect(page.locator('.marks')).toContainText('Vlerësim nga profesori')
+  }
   const presentation=page.locator('.marks .line').last()
   await expect(presentation).toContainText(persona==='studentOne'?'38 / 40':'Në pritje')
   for(const width of [390,1366]){
@@ -96,5 +110,46 @@ test('the student dashboard displays only the current student’s latest marks',
    await page.locator('.tab').getByText(label,{exact:true}).click()
    await expect(page.locator('.tab [aria-current]')).toHaveText(label)
   }
+ }
+})
+
+test('faculty shortcuts, group filtering, editing and mobile marks',async({page},info)=>{
+ await setup(page)
+ let reads=0
+ await page.route('**/api/staff/piket?source=github',route=>{
+  reads++
+  return route.fulfill({json:[]})
+ })
+ await sql`update roster set group_name='G2' where student_id='ROLE-002'`
+ for (const width of [390,1366]){
+  await page.setViewportSize({width,height:910})
+  await page.goto('/staff')
+  await expect(page.locator('#course-qr-title')).toBeVisible()
+  await expect(page.getByText('Duke ngarkuar panelin…')).toHaveCount(0)
+  await page.evaluate(()=>document.fonts.ready)
+  await page.screenshot({path:info.outputPath('faculty'+width+'.png')})
+  await page.locator('.faculty-nav a[href="/staff/piket"]').click()
+  await expect(page.getByRole('rowheader',{name:/Arta Kola/})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Rifresko pikët'})).toBeEnabled({timeout:40000})
+  const initialReads=reads
+  await page.getByRole('button',{name:'Rifresko pikët'}).click()
+  await expect.poll(()=>reads).toBeGreaterThan(initialReads)
+  await expect(page.getByRole('button',{name:'Rifresko pikët'})).toBeEnabled()
+  await page.screenshot({path:info.outputPath('points'+width+'.png')})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await page.getByLabel('Grupi',{exact:true}).selectOption('G1')
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await page.getByRole('button',{name:'Pikët dhe javët'}).click()
+  await expect(page.getByRole('dialog')).toContainText('Arta Kola')
+  await page.screenshot({path:info.outputPath('edit'+width+'.png')})
+  await page.locator('dialog input[name="3"]').fill('35')
+  await page.getByRole('button',{name:'Ruaj pikët'}).click()
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await expect(page.locator('tbody tr')).toContainText('35')
+  await page.getByRole('button',{name:'Pastro filtrat'}).click()
+  await expect(page.locator('tbody tr')).toHaveCount(2)
+  await page.locator('.faculty-nav a[href="/staff/report"]').click()
+  await expect(page.locator('.report-filters')).toBeVisible()
+  await page.screenshot({path:info.outputPath('presence'+width+'.png')})
  }
 })

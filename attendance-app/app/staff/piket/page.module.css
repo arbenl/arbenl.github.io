@@ -179,3 +179,39 @@
 
 .shell summary { cursor: pointer; font-weight: 650; padding: 0.75rem 0; }
 .evidence { background: #eef7f5; padding: 0 12px; border-radius: 10px; }
+.shell header{
+ background:#ebeaff;color:#25265e;padding:20px 24px;margin-top:14px;
+}
+.shell header h1{color:#182644;font-size:clamp(1.6rem,3vw,2.15rem)}
+.shell header p{color:#44449f;margin:0 0 4px}
+.shell .stats div{padding:16px;color:#405270}
+.shell .stats strong{color:#34358e;font-size:1.65rem}
+.shell .tools button:last-child,.shell tbody button{background:#4145a2;color:white}
+.shell .tools{gap:8px}
+.shell .tools select{max-width:240px}
+.panel details{margin-bottom:12px}
+.panel>button{margin-top:10px}
+.shell .table{border-radius:10px}
+.shell thead th{background:#efeeff;color:#37396a}
+.shell tbody tr:hover{background:#f7f8ff}
+.shell td strong{color:#34358e}
+.shell dialog{color-scheme:light;background:white;color:#182644}
+.shell dialog :is(label,h2,h3,p){color:#182644}
+.shell dialog a{color:#34419b}
+@media(max-width:760px){
+ .shell header{padding:14px}
+ .shell .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .shell .stats div{display:block;padding:10px 12px;font-size:13px}
+ .shell .tools input{min-width:0}
+ .shell .tools select{max-width:100%}
+ .shell .table{max-height:none;overflow:visible}
+ .shell table,.shell tbody,.shell tbody tr,.shell tbody th,.shell tbody td{display:block;white-space:normal;width:100%;min-width:0;max-width:none;position:static}
+ .shell thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+ .shell tbody tr{margin:12px 0;padding:10px;border:1px solid #cdd6ed;border-radius:14px}
+ .shell tbody td[data-label]{text-align:right;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3px;font-size:14px}
+ .shell tbody td[data-label]::before{content:attr(data-label);text-align:left;color:#405270}
+ .shell tbody td small{grid-column:1/-1}
+ .shell tbody td:last-child{border:0}
+ .shell tbody button{width:100%}
+ .shell .fields{grid-template-columns:1fr}
+}

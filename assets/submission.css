@@ -1,0 +1,23 @@
+@font-face{font-family:Portal;src:url(/assets/geist-latin.woff2)}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f8fb;color:#162d42;font:16px/1.6 Portal,Arial,sans-serif;overflow-wrap:anywhere}
+main{max-width:920px;margin:auto;padding:16px 5% 70px}
+nav,.start{display:flex;align-items:center;gap:12px 19px;flex-wrap:wrap}
+a{color:#006455;font-weight:600;text-underline-offset:3px}
+nav a{display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+nav a:hover{text-decoration:underline}
+.send{background:#dcf4eb;border-radius:20px;padding:24px;margin:20px 0}
+.send p:last-child{margin-bottom:0;font-size:14px}
+small{letter-spacing:1.2px;font-weight:700;color:#006455}
+h1{font-size:clamp(28px,5vw,42px);letter-spacing:-1px;line-height:1.1;margin:12px 0}
+h2{font-size:23px;line-height:1.24;margin:30px 0 16px}
+label,.button{font-weight:650}
+.start{align-items:end}
+select,.button,button{display:block;font:600 16px Portal,Arial,sans-serif;padding:12px 16px;border-radius:10px;border:1px solid #abc5bb;background:white;color:#152b43;min-height:49px;cursor:pointer}
+.button,button{background:#006958;color:white;text-align:center;text-decoration:none;border:none;display:inline-flex;justify-content:center;align-items:center}
+.steps a,details,.notice,.note{border-radius:14px;background:white;border:1px solid #dce5ec;padding:14px 18px}
+details{margin-top:18px}summary{font-weight:600;cursor:pointer}
+li{margin-bottom:10px}ol,ul{padding-left:23px}
+.table-scroll,pre{overflow:auto}table{border-collapse:collapse;background:white}td,th{border:1px solid #cbd8e4;text-align:left;padding:9px}
+img{max-width:100%}:focus-visible{outline:3px solid #ca6100;outline-offset:3px}
+@media(max-width:610px){.send{padding:17px}.start>* ,select,.steps a{width:100%}nav{gap:8px 12px;font-size:14px}.steps a{padding:9px 14px}}

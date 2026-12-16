@@ -153,3 +153,22 @@ test('home views follow the shared schedule and separate submission from classro
  const catalog=await read('lendet/index.html');
  for(const year of ['2025-2026','2026-2027'])assert.ok(catalog.includes('<option value="'+year+'">'));
 });
+
+test('weekly menus keep each existing guide, projector and GitHub submission in its own week',async()=>{
+ const {weeks}=JSON.parse(await read('assets/course-schedule.json'));
+ for(const w of weeks){
+  const folder=w.weekUrl.slice(1);
+  const files=await readdir(folder);
+  for(const file of files.filter(name=>['index.html','ushtrimet.html'].includes(name))){
+   const html=await read(folder+file);
+   const menus=[...html.matchAll(/<div class="course-strip"[^>]*><div>(.*?)<\/div><\/div>/g)];
+   assert.equal(menus.length,1,folder+file);
+   const menu=menus[0][1];
+   assert.equal((menu.match(/aria-current="page"/g)||[]).length,1,folder+file);
+   if(w.published===false){assert.ok(!menu.includes('issues/new'));continue;}
+   assert.ok(menu.includes('week=Java%20'+w.week+'"'));
+   if(w.lectureUrl)assert.ok(menu.includes(w.lectureUrl));
+   if(w.labUrl)assert.ok(menu.includes(w.labUrl)&&menu.includes(w.weekUrl+'prezantimi-ushtrimeve.html'));
+  }
+ }
+});

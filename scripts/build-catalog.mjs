@@ -38,7 +38,7 @@ await writeFile(mobile.slice(1)+'index.html',classroomShell('Programimi për Paj
 <a href="https://aab-mobile-attendance.vercel.app/staff">Paneli dhe QR →</a>
 <a href="https://aab-mobile-attendance.vercel.app/staff/piket">Raporti i pikëve →</a>
 <a href="/profesor.html#mobile-2026-2027">Materialet për klasë →</a>
-<a href="https://aab-mobile-attendance.vercel.app/report">Regjistri javor →</a></section></div>
+<a href="https://aab-mobile-attendance.vercel.app/staff/report">Regjistri javor →</a></section></div>
 <nav class="hub-short" aria-label="Burimet e lëndës"><a href="#javet">15 javët</a><a href="${mobile}syllabusi-2026-2027.html">Syllabusi</a><a href="#rideshare-klasa">RideShare · Demo Day</a><a href="#ndihma">Hyrja dhe vlerësimi</a></nav>
 <div id="ndihma" class="hub-help">
 <details><summary>Orari i së enjtes dhe vlerësimi</summary>

@@ -180,6 +180,7 @@ export default function StudentDashboard({
           <Tile icon={styles[j][0]} tone={styles[j][1]} />
           <span className="grow">
             <b>{labels[j]}</b>
+            {j === 3 && d.manual?.[2] && <small>Vlerësim nga profesori</small>}
             {val === null ? (
               <small>Deri në {caps[j]} pikë</small>
             ) : (
@@ -209,8 +210,8 @@ export default function StudentDashboard({
       <div className="note">
         {d.partial
           ? "Totali është i pjesshëm. Përfshihen vetëm pikët e konfirmuara."
-          : "Të gjitha kategoritë kanë pikë të regjistruara."}{" "}
-        Pikët e ushtrimeve janë paraprake.
+          : "Totali përfshin edhe kategoritë me zero pikë."}{" "}
+        10 javë me vlerësim × 3 pikë. Pikët e ushtrimeve janë paraprake.
       </div>
     </section>
   );
@@ -427,10 +428,10 @@ export default function StudentDashboard({
             )}
             {metric(
               3,
-              "Vijueshmëria",
+              "Prania në orë",
               a.held ? a.present : null,
               a.held,
-              ratio === null ? "Pa evidencë" : ratio + "% pjesëmarrje",
+              ratio === null ? "Pa evidencë të orëve" : ratio + "% pjesëmarrje",
               "#c97b19",
             )}
           </div>

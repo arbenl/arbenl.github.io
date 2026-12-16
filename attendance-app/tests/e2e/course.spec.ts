@@ -304,7 +304,7 @@ for(const width of [320,375,1280]){
 }
 
 for(const width of [320,375,1280]){
- test(`week 7 individual lab, MVP cases and lecture voting work at ${width}px`,async({page},testInfo)=>{
+ test(`week 7 individual lab, MVP cases and lecture voting work at ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:width===1280?720:850});
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));const base='/lendet/2026-2027/mobile/java-07/';
   const published=JSON.parse(await readFile(path.join(root,'materials/week-07/publication.json'),'utf8')).labsPublished;
@@ -354,4 +354,27 @@ for(const width of [320,375,1280])test(`week 7 numbered RideShare demo cases wor
  if(width===1280){await page.getByRole('button',{name:'Hap në projektor',exact:true}).click();for(const c of catalogue){await selectCase(c.id);const phone=await page.locator('.role-screen:visible .rs-phone').boundingBox(),controls=await page.locator('.demo-controls').boundingBox();expect(phone!.width).toBeGreaterThanOrEqual(300);expect(phone!.height/phone!.width).toBeCloseTo(560/360,1);expect(phone!.y+phone!.height).toBeLessThanOrEqual(controls!.y);expect(controls!.y+controls!.height).toBeLessThanOrEqual(720);}
  await page.keyboard.press('ArrowLeft');await expect(page.locator('#demo-case-count')).toHaveText('5 / 6');await page.keyboard.press('Escape');await expect(page.locator('body')).not.toHaveClass(/demo-projector/);}
  await page.goto(origin+base+'demonstrimi.html#rasti-5');await expect(page.locator('#demo-case-title')).toHaveText('Rasti 5 · Lejet e ndryshimit');expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);expect(apiCalls).toEqual([]);expect(errors).toEqual([]);await page.screenshot({path:testInfo.outputPath(`week07-case-demo-${width}.png`)});
+});
+
+test('mobile week menu, deadline and GitHub form preserve the selected week',async({page})=>{
+ await page.setViewportSize({width:320,height:710});
+ const base=origin+'/lendet/2026-2027/mobile/';
+ for(const week of ['03','04','14']){
+  await page.goto(base+'java-'+week+'/');
+  await page.locator('.course-strip').getByRole('link',{name:'Udhëzuesi'}).click();
+  await expect(page).toHaveURL(base+'java-'+week+'/ushtrimet.html');
+  await page.evaluate(()=>document.fonts.ready);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+ }
+ await page.locator('.course-deadline summary').click();
+ await expect(page.locator('[data-submission-policy="weekly"]')).toBeVisible();
+ await page.goto(base+'dorezimet.html?week=14');
+ const selector=page.locator('#submit-week');
+ await expect(selector).toHaveValue('14');
+ for(const number of ['1','15','7']){
+  await selector.selectOption(number);
+  const url=new URL(await page.locator('#submit-link').getAttribute('href')||'');
+  expect(url.searchParams.get('week')).toBe('Java '+number);
+  expect(url.searchParams.get('template')).toBe('mobile-submission.yml');
+ }
 });

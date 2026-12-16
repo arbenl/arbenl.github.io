@@ -348,7 +348,7 @@ describe("staff administration", () => {
     render(await StaffPage());
 
     expect(staffGate.requireCurrentStaff).toHaveBeenCalledOnce();
-    expect(screen.getByText("Staff access required")).toBeTruthy();
+    expect(screen.getByText("Kërkohet hyrja e profesorit")).toBeTruthy();
     expect(screen.queryByText("Semestrat")).toBeNull();
   });
 

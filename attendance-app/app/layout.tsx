@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import "./globals.css";
+import "./faculty.css";
 
 export const metadata: Metadata = {
   title: "Mobile 2026/2027 · Vijueshmëria · AAB",

@@ -174,6 +174,8 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
 
   const moment = getCourseMoment(courseSchedule, nowIso ? new Date(nowIso) : new Date());
   const liveSession = sessions.find(item => item.semesterTitle === CURRENT_COURSE.title && item.state === "open");
+  const currentTime = new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit",timeZone:courseSchedule.timeZone}).format(nowIso ? new Date(nowIso) : new Date());
+  const currentSlot = moment.status === "today" ? CURRENT_COURSE_SESSIONS.filter(s=>s.weekNumber===moment.nextWeek?.week && s.startTime<=currentTime).sort((a,b)=>b.startTime.localeCompare(a.startTime))[0] : undefined;
   const focusWeek = liveSession?.weekNumber ?? moment.nextWeek?.week ?? null;
   const lectures = CURRENT_COURSE_SESSIONS.filter(item => item.kind === "lecture" && (item.groupName === CURRENT_COURSE.groupName || item.groupName === "G1"));
   const activeSemesters = semesters.filter(({ status }) => status === "active");
@@ -195,8 +197,8 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
           const finished = existing?.state === "closed" || existing?.state === "cancelled";
           const live = existing?.state === "open";
           const href = finished ? `/staff?sessionId=${existing.id}#session-admin-title` : live ? `/staff/project/${existing.id}` : `/staff/qr?week=${planned.weekNumber}&kind=${planned.kind}${planned.groupName === CURRENT_COURSE.groupName ? "" : `&group=${planned.groupName}`}`;
-          return <a title={finished ? "Ora ka përfunduar. Hap regjistrin e kësaj ore." : live ? "Shfaq QR-në e orës që është e hapur." : "Hap QR-në vetëm kur klasa është gati."} className="admin-link" key={`${planned.kind}-${planned.groupName}`} href={href}>
-            {finished ? "Regjistri " : live ? "QR aktiv · " : "QR "}{planned.kind === "lecture" ? `Ligjëratë · ${planned.groupName === CURRENT_COURSE.groupName ? "G1 + G2" : planned.groupName}` : `Ushtrime · ${planned.groupName}`} · {planned.startTime}
+          return <a data-priority={live || (!finished && !liveSession && currentSlot===planned) ? "yes" : undefined} title={finished ? "Ora ka përfunduar. Hap regjistrin e kësaj ore." : live ? "Shfaq QR-në e orës që është e hapur." : "Hap QR-në vetëm kur klasa është gati."} className="admin-link" key={`${planned.kind}-${planned.groupName}`} href={href}>
+            {finished ? "Regjistri " : live ? "QR aktiv · " : "QR "}{planned.kind === "lecture" ? `Ligjëratë · ${planned.groupName === CURRENT_COURSE.groupName ? "G1 + G2" : planned.groupName}` : `Ushtrime · ${planned.groupName}`} <span className="qr-time">{planned.startTime}</span>
             {finished && <span className="session-link-status">{existing.state === "cancelled" ? "E anuluar" : "E mbyllur"}</span>}
           </a>;
         })}
@@ -210,11 +212,14 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
 
       <section className="admin-section" aria-labelledby="course-qr-title">
         <h2 id="course-qr-title">Hap QR-në e orës</h2>
-        <p>Programimi për Pajisje Mobile · 2026/27. Studentët pa GitHub regjistrohen nga QR-ja aktive në klasë me emailin dhe të dhënat e tyre; në të njëjtin browser profili ruhet për orët e ardhshme. Kliko QR vetëm kur klasa është gati: regjistrimi qëndron hapur {CHECKIN_WINDOW_SECONDS} sekonda dhe mbyllet automatikisht në server. Mbylle më herët nga regjistri kur të gjithë studentët në sallë konfirmohen. Studentët skanojnë QR-në nga projektori. Pranohen studentët e lëndës nga të dy grupet, edhe kur kanë ndërruar orarin.</p>
+        <p>Hape QR-në kur klasa të jetë gati. Regjistrimi zgjat {CHECKIN_WINDOW_SECONDS} sekonda.</p>
         {focusWeek ? <div className="semester-list" data-current-qr-week={focusWeek}>
           <p>{liveSession ? "Orë e hapur" : moment.status === "today" ? "Ora e sotme" : "Ora e radhës"} · Java {focusWeek}</p>
           {lectures.filter(item => item.weekNumber === focusWeek).map(renderWeek)}
         </div> : <p>Orari i semestrit përfundoi. Për orë zëvendësuese përdor administrimin manual.</p>}
+        <details><summary>Si funksionon regjistrimi?</summary>
+          <p>Studentët e të dy grupeve mund ta skanojnë QR-në. Ata që nuk kanë GitHub përdorin emailin e regjistruar. Pas konfirmimeve mund ta mbyllësh orën nga regjistri. Pas skadimit serveri e mbyll automatikisht regjistrimin.</p>
+        </details>
         <details className="calendar-history">
           <summary>Javët e tjera · Kalendari i plotë</summary>
           <p>Orët e kaluara dhe të ardhshme mbeten këtu. Hap QR-në vetëm kur klasa është gati; për orët e mbyllura hapet regjistri.</p>

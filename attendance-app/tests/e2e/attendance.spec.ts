@@ -69,7 +69,7 @@ for (const viewport of [
   { width: 375, height: 812 },
   { width: 430, height: 932 },
 ]) {
-  test(`professor and two students including a visiting group: complete flow at ${viewport.width}×${viewport.height}`, async ({ browser, page: professor }) => {
+  test(`professor and two students including a visiting group: complete flow at ${viewport.width}×${viewport.height}`, async ({ browser, page: professor },testInfo) => {
     const studentContext = await browser.newContext({ viewport });
     const secondContext = await browser.newContext({ viewport });
     const student = await studentContext.newPage();
@@ -186,7 +186,7 @@ for (const viewport of [
       await test.step("students denied staff pages and read/write APIs", async () => {
         for (const path of ["/staff", `/staff/project/${sessionId}`]) {
           await second.goto(path);
-          await expect(second.getByRole("heading", { name: "Staff access required" })).toBeVisible();
+          await expect(second.getByRole("heading", { name: path==="/staff" ? "Kërkohet hyrja e profesorit" : "Staff access required" })).toBeVisible();
           await expect(second.getByRole("img", { name: "QR për check-in" })).toHaveCount(0);
           await noOverflow(second);
         }
@@ -254,6 +254,12 @@ for (const viewport of [
         await expect(professor.getByRole("columnheader", { name: "Prezent" })).toBeVisible();
         await expect(professor.getByRole("row").filter({ hasText: "Arta Kola" })).toContainText("Jo");
         await expect(professor.getByRole("row").filter({ hasText: "Besa Duka" })).toContainText("Jo");
+        await professor.setViewportSize(viewport)
+        await professor.screenshot({path:testInfo.outputPath("weekly"+viewport.width+".png")})
+        await professor.locator('select[name="presence"]').selectOption("Jo")
+        await professor.getByRole("button",{name:"Filtro",exact:true}).click()
+        await expect(professor).toHaveURL(/presence=Jo/)
+        await expect(professor.getByRole("row").filter({hasText:"Arta Kola"})).toContainText("Jo")
         await second.goto("/staff/report?week=3");
         await expect(second.getByRole("link", { name: "Hyr me GitHub" })).toBeVisible();
         await expect(second.getByText("Arta Kola")).toHaveCount(0);

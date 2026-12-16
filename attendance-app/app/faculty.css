@@ -1,0 +1,81 @@
+@font-face{font-family:FacultyGeist;src:url('/geist-latin.woff2')}
+body:has(.faculty-nav){color-scheme:light;background:#f6f8fc;color:#172d43;font-family:FacultyGeist,Arial,sans-serif;--portal-text:#172d43;--portal-muted:#445773;--portal-dim:#4e627a;--portal-bg:#f6f8fc;--portal-panel:#fff;--portal-panel-raised:#eff2f8;--portal-input:white;--portal-border:#d5ddea;--portal-border-strong:#99abc1;--portal-primary:#4145a2;--portal-cyan:#373995}
+body:has(.faculty-nav) .app-header{display:none}
+.admin-shell:has(.faculty-nav){width:min(1160px,94%);padding:0 0 60px;margin:auto;color:#172d43}
+.faculty-nav,.faculty-nav div,.faculty-nav a{display:flex;align-items:center;gap:10px}
+.faculty-nav{justify-content:space-between;padding:12px 0;border-bottom:1px solid #d7dfeb;flex-wrap:wrap;margin-bottom:18px}
+.faculty-nav .faculty-brand{font-size:14px;gap:16px;color:#3a4380}
+.faculty-brand span{border-left:1px solid #c8cfe1;padding-left:16px}
+.faculty-nav a{color:#384a66;min-height:46px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:600;text-decoration:none}
+.faculty-nav a:hover,.faculty-nav a[aria-current]{background:#e7e8ff;color:#383999}
+.faculty-nav svg{width:19px;height:19px}
+.faculty-nav img{height:auto}
+:is(.staff-home,.attendance-report,.people-page) .admin-page-header{margin:12px 0 18px;padding:0;background:none;box-shadow:none;border:none;color:#14283c}
+:is(.staff-home,.attendance-report,.people-page) .admin-page-header h1{font-size:clamp(1.65rem,3vw,2.25rem);letter-spacing:-.035em;color:#172d43;margin:4px 0 12px}
+:is(.staff-home,.attendance-report,.people-page) .eyebrow{color:#4145a2;margin:0;font-size:12px}
+:is(.staff-home,.attendance-report,.people-page) .admin-page-header p:not(.eyebrow){color:#43566c}
+:is(.staff-home,.attendance-report,.people-page) :is(.admin-section,.admin-manual-tools,.calendar-history,.semester-row,.identity-card){background:white;color:#172d43;box-shadow:none;border:1px solid #dce4ef;border-radius:17px;padding:19px;margin-block:12px}
+:is(.staff-home,.attendance-report,.people-page) :is(h2,h3,summary,form label,.semester-row strong){color:#172d43}
+:is(.staff-home,.attendance-report,.people-page) :is(p,small,.semester-row span){color:#445977}
+:is(.staff-home,.attendance-report,.people-page) :is(input,select,textarea){color:#14283d;background:white;border:1px solid #abbcd2}
+:is(.staff-home,.attendance-report,.people-page) a:not(.admin-link,.secondary-link,.faculty-nav a,[aria-current]){color:#3b4397}
+.staff-home .course-focus{position:relative;isolation:isolate;overflow:hidden;background:#eaeaff;padding:26px 30px;--far:#ced1fa;--mid:#aaafe3;--block:#8c93c6;--low:#666db4;--tree:#383e80}
+.course-focus .scene{position:absolute;width:min(39%,395px);bottom:0;right:0;z-index:-1}
+.staff-home .course-focus h2{max-width:68%;font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;margin:9px 0 18px}
+.staff-home .course-actions{margin:0;gap:9px}
+.staff-home .course-focus nav{max-width:65%}
+.staff-home .course-actions a,.staff-home .semester-row a,.report-filters :is(button,select),.attendance-report .report-actions a{min-height:45px;padding:11px 15px;display:inline-flex;align-items:center;justify-content:center;font:600 14px FacultyGeist,Arial,sans-serif;border:1px solid #d2d9ed;background:white;color:#343783;border-radius:10px;text-decoration:none;cursor:pointer}
+.staff-home .course-actions a.admin-link,.staff-home .semester-row a.admin-link,.report-filters button,.attendance-report .report-actions a.admin-link{background:#4145a2;color:white;border-color:transparent}
+.staff-home .course-actions a:hover,.staff-home .semester-row a:hover,.attendance-report .report-actions a:hover{background:#26266b;color:white}
+.staff-home .semester-row .session-link-status{color:#fff}
+.staff-home .semester-row{display:flex;flex-wrap:wrap;gap:9px;background:#f6f8ff;padding:12px}
+.staff-home .semester-row>div{flex:1 1 170px}
+.staff-home .semester-list{gap:4px}
+.staff-home .admin-stack{gap:4px}
+.staff-home :is(h2,p){margin:4px 0 10px}
+.staff-home summary,.attendance-report summary{cursor:pointer;padding:9px 0;font-weight:600}
+.staff-home .course-history nav{margin-top:8px}
+.report-filters,.report-filters label{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.report-filters label{align-items:start;flex-direction:column;font-weight:600}
+.report-filters a{padding:12px}
+.attendance-report .report-week-picker{gap:6px}
+.attendance-report .report-week-picker a{background:white;font-size:14px;justify-content:center}
+.attendance-report .report-week-picker a[aria-current]{background:#4145a2;color:white}
+.attendance-report .report-table :is(td,th,caption){color:#243950;background:white;border-color:#dae2ee}
+.attendance-report .report-table thead th{background:#edeeff}
+.attendance-report .report-presence{background:#e7eef7;color:#374966}
+.attendance-report .report-presence.is-present{background:#daf6e8;color:#095945}
+.attendance-report .report-presence.is-absent{background:#ffe9e4;color:#922d20}
+@media(max-width:850px){
+ .faculty-nav{margin:0 0 14px;gap:6px}
+ .faculty-nav div{width:100%;gap:2px}
+ .faculty-nav div a{flex:1;flex-direction:column;font-size:12px;gap:2px;padding:6px 2px}
+ .faculty-nav .faculty-brand{padding:0;font-size:13px}
+ .faculty-brand img{width:110px}
+ .faculty-nav .faculty-brand span{padding-left:10px}
+ .staff-home .course-focus{padding:17px}
+ .staff-home .course-focus h2,.staff-home .course-focus nav{max-width:100%}
+ .staff-home .course-focus .scene{display:none}
+ .staff-home .course-actions a,.staff-home .semester-row a.admin-link{width:auto;flex:1 1 130px;font-size:13px;padding:9px}
+ .staff-home .admin-page-header nav a:first-child{flex-basis:100%}
+ .staff-home .semester-row>div{flex-basis:100%}
+ .staff-home .semester-row{padding:9px}
+ .staff-home .admin-section{padding:14px}
+ .staff-home .admin-section p{font-size:14px}
+ .attendance-report .report-week-picker{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+ .attendance-report .report-week-picker a{font-size:12px;padding:6px 1px}
+ .attendance-report .report-table-scroll{overflow:visible}
+ .attendance-report .report-table,.attendance-report .report-table :is(tbody,tr,td,th,caption){display:block;white-space:normal;min-width:0;width:100%;max-width:100%;overflow-wrap:anywhere}
+ .attendance-report .report-table thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+ .attendance-report .report-table tr{border:1px solid #d4dfef;border-radius:14px;padding:8px;margin:12px 0}
+ .attendance-report .report-table td[data-label]{display:flex;justify-content:space-between;gap:6px;padding:6px}
+ .attendance-report .report-table td[data-label]::before{content:attr(data-label);font-weight:600}
+}
+.staff-home .semester-row a.admin-link{background:#eef0ff;color:#333a86;flex-direction:column;gap:3px}
+.staff-home .semester-row a.admin-link:is([data-priority],:hover){background:#393e99;color:white}
+.qr-time{font-size:16px;font-weight:750}
+.attendance-report .report-week-picker a[data-focus]{box-shadow:inset 0 -4px #419b89}
+@media screen and (min-width:851px){
+ .attendance-report .report-week-picker{display:grid;grid-template-columns:repeat(15,minmax(0,1fr))}
+ .attendance-report .report-week-picker a{padding:3px;text-align:center;font-size:13px}
+}

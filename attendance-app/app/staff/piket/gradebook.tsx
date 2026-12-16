@@ -1,5 +1,6 @@
 "use client";
 import {searchKey} from "@/lib/attendance/profile-keys";
+import { FacultyNav } from "../../../components/faculty-nav";
 import Link from "next/link";
 import { useEffect, useState, useMemo, useRef } from "react";
 import {
@@ -14,6 +15,7 @@ import {
 import st from "./page.module.css";
 const endpoint = "/api/staff/piket";
 const show = (v: number | null) => v ?? "—";
+function notifySaved(){localStorage.setItem(syncKey,String(Date.now()))}
 const syncKey = "mobile-2026:gradebook-updated";
 const filters = [
   "Të gjithë",
@@ -41,19 +43,18 @@ export default function Gradebook() {
     [failed, setFailed] = useState(false),
     [retry, setRetry] = useState(0);
   const [term, search] = useState(""),
-    [filter, select] = useState(0),
+    [filter, select] = useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("prezantimet")==="1"?9:0),
+    [group, setGroup] = useState(""),
     [edit, setEdit] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [notice, setNotice] = useState("");
   const modal = useRef<HTMLDialogElement>(null);
   const [refresh, setRefresh] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshing, setRefreshing] = useState(true);
   const [stale, setStale] = useState(false);
   const pending = useRef(false);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("prezantimet") === "1")
-      select(9);
     let timer: number;
     function update() {
       window.clearTimeout(timer);
@@ -63,7 +64,7 @@ export default function Gradebook() {
           pending.current = true;
           return;
         }
-        setRefresh((n) => n + 1);
+        setRefreshing(true);setRefresh((n) => n + 1);
       }, 120);
     }
     function sync(e: StorageEvent) {
@@ -81,7 +82,6 @@ export default function Gradebook() {
   }, []);
   useEffect(() => {
     const c = new AbortController();
-    setRefreshing(true);
     fetch(endpoint, { cache: "no-store", signal: c.signal })
       .then(async (res) => {
         if (!res.ok) throw Error();
@@ -122,7 +122,7 @@ export default function Gradebook() {
       return res.json();
     }
     get("?source=github")
-      .then(setWork)
+      .then(data=>{if(!c.signal.aborted)setWork(data)})
       .catch(() => {
         if (!c.signal.aborted) setWork(null);
       })
@@ -152,10 +152,16 @@ export default function Gradebook() {
         r.attendance?.present === 0,
         r.points[3] != null,
         r.points[3] == null,
-      ][filter] &&
+      ][filter] && (!group||r.group===group) &&
       searchKey([r.name,r.login,r.index,r.group].join(" ")).includes(searchKey(term).replace(/^@/,"")),
   );
-  const scope = filters[filter]+(term.trim() ? " · kërkim aktiv" : "");
+  const scope = filters[filter]+(group?" · "+group:"")+(term.trim() ? " · kërkim aktiv" : "");
+  function refreshAll() {
+    setRefreshing(true);
+    setRefresh(n => n + 1);
+    setLoading(true);
+    setRetry(n => n + 1);
+  }
   function exportCsv() {
     const lines = [
       [
@@ -260,7 +266,7 @@ export default function Gradebook() {
       );
       try {
         // Other tabs fetch their own authorized data. No grades or identifiers are shared.
-        localStorage.setItem(syncKey, String(Date.now()));
+        notifySaved();
       } catch {
         /* Focus refresh still works when storage is blocked. */
       }
@@ -275,13 +281,10 @@ export default function Gradebook() {
     }
   }
   return (
-    <main id="permbajtja-kryesore" className={"admin-shell " + st.shell}>
+    <main id="permbajtja-kryesore" className={"admin-shell grade-page " + st.shell}>
+      <FacultyNav active="/staff/piket"/>
       <header>
-        <nav>
-          <Link href="/staff">← Paneli i profesorit</Link> ·{" "}
-          <Link href="/progress">Regjistri</Link> ·{" "}
-          <Link href="/staff/report">Vijueshmëria</Link>
-        </nav>
+
         <p className="eyebrow">Mobile 2026/27 · Vetëm për profesorin</p>
         <h1>Raportimi i pikëve</h1>
       </header>
@@ -289,7 +292,7 @@ export default function Gradebook() {
         <p role="alert">
           Regjistri nuk u lexua.{" "}
           <Link href="/signin?callbackUrl=/staff/piket">Kontrollo hyrjen</Link>
-          <button onClick={() => setRefresh((n) => n + 1)}>
+          <button onClick={refreshAll}>
             Provo përsëri
           </button>
         </p>
@@ -323,11 +326,15 @@ export default function Gradebook() {
             <div className={st.tools}>
               <input
                 aria-label="Kërko studentin"
-                placeholder="Emri, mbiemri, indeksi ose GitHub"
+                placeholder="Kërko studentin" title="Emri, mbiemri, indeksi ose GitHub"
                 type="search"
                 value={term}
                 onChange={(e) => search(e.target.value)}
               />
+              <select aria-label="Grupi" value={group} onChange={e=>setGroup(e.target.value)}>
+                <option value="">Të gjitha grupet</option>
+                {[...new Set(rows.map(r=>r.group))].sort().map(g=><option key={g}>{g}</option>)}
+              </select>
               <select
                 aria-label="Filtro regjistrin"
                 value={filter}
@@ -340,15 +347,16 @@ export default function Gradebook() {
                 ))}
               </select>
               <button
-                disabled={refreshing}
-                onClick={() => setRefresh((n) => n + 1)}
+                disabled={refreshing||loading}
+                onClick={refreshAll}
               >
-                {refreshing ? "Po rifreskohen pikët…" : "Rifresko pikët"}
+                {refreshing || loading ? "Po rifreskohen pikët…" : "Rifresko pikët"}
               </button>
-              <button onClick={exportCsv} disabled={!visible.length || loading || stale || refreshing}>
+              <button onClick={exportCsv} disabled={!work || !visible.length || loading || stale || refreshing}>
                 Eksporto CSV · {visible.length} nga {rows.length} · {scope} ↓
               </button>
             </div>
+            {(group||term||filter!==0)&&<button onClick={()=>{setGroup("");search("");select(0)}}>Pastro filtrat</button>}
             {stale && (
               <p role="alert">
                 Pikët nuk u rifreskuan. Provo përsëri ose kontrollo hyrjen.
@@ -364,7 +372,7 @@ export default function Gradebook() {
               {loading
                 ? "Po lexohen dorëzimet…"
                 : work
-                  ? "GitHub · " + unmatched + " llogari pa përputhje të sigurt."
+                  ? "GitHub · " + unmatched + " llogari dorëzuesish pa lidhje me këtë regjistër."
                   : "GitHub nuk u lexua. Ushtrimet mbeten pa vlerësim."}{" "}
               {notice}
             </p>
@@ -378,18 +386,20 @@ export default function Gradebook() {
                 Provo përsëri
               </button>
             )}
+            {!visible.length&&<p role="status">Asnjë student nuk përputhet me filtrat.</p>}
+            <p>* Total i pjesshëm · 10 javë me vlerësim × 3 pikë. Dorëzimet mund të duan deri në 5 minuta për t’u shfaqur.</p>
+            <details><summary>Si lexohen pikët dhe vijueshmëria?</summary>
             <p>
               3 pikë paraprake për çdo javë me dorëzim të vlefshëm, pa kontroll
               cilësie. Ylli (*) tregon total të pjesshëm. Viza (—) tregon pikët
               që mungojnë.
             </p>
             <p>
-              <strong>Vijueshmëria · deri në 10 pikë në total</strong> ·{" "}
+              <strong>Vijueshmëria dhe angazhimi · deri në 10 pikë në total</strong> ·{" "}
               {rows.reduce((n, r) => n + (r.attendance?.confirmations ?? 0), 0)}{" "}
               prani të konfirmuara. Pikët përditësohen pas mbylljes së orës.
             </p>
-            <details>
-              <summary>Si llogaritet vijueshmëria?</summary>
+
               <p>
                 Pranitë e konfirmuara ndahen në ligjërata dhe ushtrime.
                 Numërohen vetëm orët e mbyllura me prani të regjistruar. Për çdo
@@ -440,19 +450,19 @@ export default function Gradebook() {
                           {r.login ? "@" + r.login : "Pa GitHub për hyrje"}
                         </small>
                       </th>
-                      <td>
+                      <td data-label="Ushtrime /30">
                         {!r.verified ? (
                           "Për verifikim"
                         ) : r.lab === null ? (
                           "—"
                         ) : (
                           <strong>
-                            {r.lab} / 30 · {r.lab / 3}/10
+                            {r.lab} / 30 <small>{r.lab / 3}/10 javë me pikë</small>
                           </strong>
                         )}
                       </td>
                       {r.points.map((v, i) => (
-                        <td key={i}>
+                        <td key={i} data-label={categories[i]+" /"+limits[i]}>
                           {i === 2 && r.attendance ? (
                             <>
                               <strong>
@@ -479,7 +489,7 @@ export default function Gradebook() {
                           )}
                         </td>
                       ))}
-                      <td>
+                      <td data-label="Totali /100">
                         <b>
                           {show(r.total)}
                           {r.partial && r.total !== null ? " *" : ""}
@@ -515,7 +525,7 @@ export default function Gradebook() {
           setEdit("");
           if (pending.current) {
             pending.current = false;
-            setRefresh((n) => n + 1);
+            setRefreshing(true);setRefresh((n) => n + 1);
           }
         }}
       >
