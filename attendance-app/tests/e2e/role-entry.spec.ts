@@ -323,3 +323,19 @@ test('staff recovery window keeps the original register and admits missing stude
   expect(await sql`select id from class_sessions where week_number=14 and kind='lab' and group_name='G1'`).toHaveLength(1)
  }finally{await student.close()}
 })
+
+test('dedicated hours replaces the legacy fragment and opens a PIN from the right group',async({page})=>{
+ await setup(page)
+ await page.goto('/staff#course-qr-title')
+ await expect(page).toHaveURL(/\/staff\/oret$/)
+ for (const width of [390,1280]) {
+  await page.setViewportSize({width,height:844})
+  await page.goto('/staff/oret?week=14')
+  await expect(page.locator('.hour-slot')).toHaveCount(4)
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  await expect(page.locator('.hour-weeks a')).toHaveCount(15)
+ }
+ await page.locator('[data-group="G1"] .hour-slot').filter({hasText:"Ligjëratë"}).getByText("Hap kodin").click()
+ await expect(page.locator('.pin-display strong')).toHaveText(/^[0-9]{4}$/)
+ await expect(page).toHaveURL(/week=14&kind=lecture&group=G1/)
+})

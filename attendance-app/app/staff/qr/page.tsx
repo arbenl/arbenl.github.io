@@ -11,7 +11,7 @@ export default async function CourseQRPage({ searchParams }: {
     return <main className="page-shell student-entry staff-entry" id="permbajtja-kryesore"><h1>Ora nuk është në kalendar</h1><a href="/staff">Paneli i profesorit</a></main>;
   }
   if ((kind === "lab" || (kind === "lecture" && week >= 3)) && group !== "G1" && group !== "G2") {
-    return <main className="page-shell student-entry staff-entry" id="permbajtja-kryesore"><section className="status-card"><a href="/staff#course-qr-title">← Të gjitha orët</a><h1>{kind === "lecture" ? "Ligjërata" : "Ushtrimet"} · Java {week}</h1>
+    return <main className="page-shell student-entry staff-entry" id="permbajtja-kryesore"><section className="status-card"><a href="/staff/oret">← Të gjitha orët</a><h1>{kind === "lecture" ? "Ligjërata" : "Ushtrimet"} · Java {week}</h1>
       <p>Zgjidh grupin e orës.</p>
       <a className="admin-link" href={`/staff/qr?week=${week}&kind=${kind}&group=G1`}>G1 · {kind === "lecture" ? "16:30" : "14:45"}</a>{" "}
       <a className="admin-link" href={`/staff/qr?week=${week}&kind=${kind}&group=G2`}>G2 · {kind === "lecture" ? "17:15" : week >= 3 ? "18:15" : "18:00"}</a>

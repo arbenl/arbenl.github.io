@@ -174,7 +174,7 @@ export function LiveProjector({ sessionId }: LiveProjectorProps) {
       <section className="projector-qr" aria-labelledby="projector-title">
         <p className="eyebrow">Vijueshmëria live</p>
         <h1 id="projector-title">{snapshot?.weekNumber ? `Java ${snapshot.weekNumber} · ${snapshot.kind==="lab"?"Ushtrime":"Ligjëratë"} · ${snapshot.groupName}` : "Prania"}</h1>
-        <a className="all-hours" href="/staff#course-qr-title">← Të gjitha orët · G1 dhe G2</a>
+        <a className="all-hours" href="/staff/oret">← Të gjitha orët · G1 dhe G2</a>
         <div className="projector-countdown" aria-label="Koha e mbetur">
           {countdown}
         </div>

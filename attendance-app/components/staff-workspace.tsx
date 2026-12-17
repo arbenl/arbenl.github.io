@@ -10,6 +10,10 @@ export function StaffWorkspace({initialNow,initialSessionId}: {initialNow:string
   // Start with the server-rendered instant so hydration stays stable at midnight.
   const [clock,setClock]=useState(()=>new Date(initialNow));
   useEffect(()=>{
+    if (window.location.hash === "#course-qr-title") {
+      window.location.replace("/staff/oret");
+      return;
+    }
     const update=()=>setClock(new Date());
     const timer=setInterval(update,60_000);
     const visible=()=>{if(!document.hidden)update();};
