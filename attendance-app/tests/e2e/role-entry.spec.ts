@@ -339,3 +339,30 @@ test('dedicated hours replaces the legacy fragment and opens a PIN from the righ
  await expect(page.locator('.pin-display strong')).toHaveText(/^[0-9]{4}$/)
  await expect(page).toHaveURL(/week=14&kind=lecture&group=G1/)
 })
+
+test("professor corrects two records without merging profiles or repeating the transfer", async({page,browser})=>{
+ await setup(page)
+ await page.goto('/staff/qr?week=14&kind=lab&group=G1')
+ await expect(page.locator('.pin-display strong')).toBeVisible()
+ const [hour]=await sql`select id,semester_id from class_sessions where state='open'`
+ const [target,manual]=await sql`select id from roster where student_id in ('ROLE-001','ROLE-002') order by student_id`
+ const [source]=await sql`insert into roster(semester_id,student_id,full_name,group_name) values(${hour.semester_id},'RE-ROLE-001','Arta Kola','G1') returning id`
+ await sql`insert into attendance_records(session_id,roster_id,scanned_at) values(${hour.id},${source.id},now())`
+ expect((await api(page,'/api/class-sessions/'+hour.id+'/state','PATCH',{state:'closed',reason:'End initial window'})).status).toBe(200)
+ const url='/staff/prania/korrigjo?'+new URLSearchParams({hour:hour.id,source:source.id,target:target.id,manual:manual.id})
+ const student=await browser.newPage()
+ await login(student,'studentOne')
+ await student.goto(url)
+ await expect(student.locator('#institution')).toHaveCount(0)
+ await student.close()
+ await page.goto(url)
+ await page.locator('#institution').fill('test@universitetiaab.com')
+ await page.getByRole('button',{name:'Ruaj korrigjimet e verifikuara'}).click()
+ await expect(page.locator('tbody tr')).toHaveCount(2)
+ await page.goto(url)
+ await expect(page.locator('#institution')).toHaveCount(0)
+ const rows=await sql`select r.id,r.email,a.scanned_at from roster r join attendance_records a on a.roster_id=r.id where session_id=${hour.id}`
+ expect(rows.find(r=>r.id===target.id)?.scanned_at).toBeTruthy()
+ expect(rows.find(r=>r.id===manual.id)?.email).toBe('test@universitetiaab.com')
+ expect((await sql`select id from roster where id=${source.id}`).length).toBe(1)
+})
