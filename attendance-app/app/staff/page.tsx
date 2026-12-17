@@ -36,7 +36,7 @@ export default async function StaffPage({ searchParams }: {
         <p className="eyebrow">Programimi për Pajisje Mobile · 2026/2027</p>
         <h1>Paneli i profesorit</h1>
         <nav className="course-actions" aria-label="Veprimet e profesorit">
-          <a className="admin-link" href="#course-qr-title">Hap QR-në e orës</a>
+          <a className="admin-link" href="#course-qr-title">Hap kodin e pranisë</a>
           <Link className="secondary-link" href="/staff/piket?prezantimet=1">Prezantimet e vlerësuara</Link>
           <a className="secondary-link" href="https://aab-rideshare-classroom.vercel.app/staff">RideShare</a>
         </nav>

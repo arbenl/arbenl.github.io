@@ -126,7 +126,7 @@ export function ProfileForm({
   if (loadState === "auth") {
     return (
       <div className="student-stack">
-        <p>Për regjistrimin e parë pa GitHub, skano QR-në aktive të profesorit gjatë orës dhe plotëso të dhënat me emailin e fakultetit ose privat. Nëse përdor tashmë GitHub, mund të hysh këtu me të njëjtën llogari.</p>
+        <p>Për regjistrimin e parë pa GitHub, përdor kodin aktiv të profesorit gjatë orës dhe plotëso të dhënat me emailin e fakultetit ose privat. Nëse përdor tashmë GitHub, mund të hysh këtu me të njëjtën llogari.</p>
         {onAuthenticationRequired ? (
           <button
             className="student-control primary-action"

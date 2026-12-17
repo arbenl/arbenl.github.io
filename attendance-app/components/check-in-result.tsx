@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ClassroomLogin } from "./classroom-login";
 import { ProfileForm } from "./profile-form";
 
+const PIN_PATTERN = /^[0-9]{4}$/;
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/u;
 const STORAGE_KEY = "attendance-check-in";
 const TOKEN_LIFETIME_MS = 5 * 60_000;
@@ -58,12 +59,12 @@ function readStoredToken(now: number): HeldToken | null {
   try {
     const candidate = JSON.parse(raw) as Partial<HeldToken>;
     if (
-      validToken(candidate.token) &&
+      (validToken(candidate.token) || (typeof candidate.token === "string" && PIN_PATTERN.test(candidate.token))) &&
       typeof candidate.capturedAt === "number" &&
       candidate.capturedAt <= now &&
-      now - candidate.capturedAt <= TOKEN_LIFETIME_MS
+      now - candidate.capturedAt <= (candidate.token?.length === 4 ? 120_000 : TOKEN_LIFETIME_MS)
     ) {
-      return { token: candidate.token, capturedAt: candidate.capturedAt };
+      return { token: candidate.token!, capturedAt: candidate.capturedAt };
     }
   } catch {
     // Invalid same-tab handoff values are discarded.
@@ -76,6 +77,7 @@ export function CheckInResult() {
   const initialized = useRef(false);
   const submittedAttempt = useRef(0);
   const [attempt, setAttempt] = useState(0);
+  const [pin, setPin] = useState("");
   const [view, setView] = useState<ViewState>({ phase: "capturing" });
 
   useLayoutEffect(() => {
@@ -150,7 +152,7 @@ export function CheckInResult() {
         }
         setView({
           phase: "error",
-          message: retryable ? "Shërbimi është i ngarkuar. Prit pak dhe provo sërish me të njëjtin kod." : checkInMessages[error.error?.code ?? ""] ?? error.error?.message ?? "Check-in-i dështoi.",
+          message: retryable ? "Shërbimi është i ngarkuar. Prit pak dhe provo sërish me të njëjtin kod." : currentToken.length===4 && error.error?.code==="invalid_challenge" ? "Kodi është i gabuar ose ka skaduar. Kontrollo kodin në projektor." : checkInMessages[error.error?.code ?? ""] ?? error.error?.message ?? "Check-in-i dështoi.",
           retryable,
         });
       })
@@ -180,7 +182,7 @@ export function CheckInResult() {
     ) {
       heldToken.current = null;
       safeStorageClear();
-      setView({ phase: "error", message: "Profili u ruajt. Për vijueshmërinë skano përsëri QR-në e re." });
+      setView({ phase: "error", message: "Profili u ruajt. Për vijueshmërinë përdor kodin aktiv." });
       return;
     }
     setAttempt((current) => current + 1);
@@ -189,12 +191,33 @@ export function CheckInResult() {
   if (view.phase === "capturing" || view.phase === "pending") {
     return <p role="status">Duke konfirmuar vijueshmërinë…</p>;
   }
+  function resetCode() {
+    heldToken.current=null;
+    safeStorageClear();
+    setPin("");
+    setView({phase:"missing"});
+  }
+  const changeCode=<button className="student-control" type="button" onClick={resetCode}>Shkruaj kod tjetër</button>;
   if (view.phase === "missing") {
-    return <div><p role="alert">Skano QR-në aktive të profesorit për ta konfirmuar vijueshmërinë.</p><p><a href="/student">Hap vijueshmërinë time</a></p></div>;
+    return <form className="student-stack pin-entry" onSubmit={event=>{
+      event.preventDefault();
+      if (!PIN_PATTERN.test(pin)) return;
+      heldToken.current={token:pin,capturedAt:Date.now()};
+      setAttempt(n=>n+1);
+    }}>
+      <label htmlFor="attendance-pin">Kodi 4-shifror i profesorit</label>
+      <input id="attendance-pin" className="student-control" type="text" inputMode="numeric" autoComplete="off"
+        pattern="[0-9]{4}" required maxLength={4} placeholder="0000" value={pin}
+        onChange={e=>setPin(e.target.value.replace(/[^0-9]/g,"").slice(0,4))}/>
+      <button className="primary-action student-control" disabled={!PIN_PATTERN.test(pin)}>Konfirmo praninë</button>
+      <p>Kodi vlen 2 minuta nga hapja e orës. Si alternativë, skano QR-në aktive të profesorit.</p>
+      <a href="/progress?view=vijueshmeria">Hap vijueshmërinë time</a>
+    </form>;
   }
   if (view.phase === "auth") {
     return (
       <div className="student-stack">
+        {changeCode}
         <ClassroomLogin token={view.token} onAuthenticated={() => setAttempt((current) => current + 1)} />
         <p>Nëse përdor tashmë GitHub për vijueshmërinë, mund të hysh me të njëjtën llogari.</p>
         <button className="student-control primary-action" onClick={beginLogin} type="button">
@@ -225,7 +248,7 @@ export function CheckInResult() {
   if (view.phase === "error") {
     return <div className="student-stack"><p role="alert">{view.message}</p>{view.retryable ? (
       <button className="student-control primary-action" onClick={() => setAttempt((current) => current + 1)} type="button">Provo sërish</button>
-    ) : null}<p><a href="/student">Hap vijueshmërinë time</a></p></div>;
+    ) : null}{changeCode}<p><a href="/student">Hap vijueshmërinë time</a></p></div>;
   }
 
   if (view.result.status === "rejected" || view.result.status === "excused") {

@@ -180,3 +180,58 @@ test('direct student links preserve the chosen section across refresh and histor
   await expect(page.locator('.tab [aria-current]')).toHaveText('Detyrat')
  }
 })
+
+test('four digits register lecture and lab separately, only once and before the deadline',async({page,browser},info)=>{
+ test.setTimeout(180_000)
+ await setup(page)
+ const student=await browser.newPage({viewport:{width:375,height:840}})
+ try {
+  await login(student,'studentOne')
+  const codes:string[]=[]
+  for(const kind of ['lecture','lab']){
+   await page.goto('/staff/qr?week=3&kind='+kind+'&group=G1')
+   const pin=page.locator('.pin-display strong')
+   await expect(pin).toHaveText(/^[0-9]{4}$/)
+   const code=await pin.innerText()
+   expect(codes).not.toContain(code)
+   codes.push(code)
+   await page.reload()
+   await expect(pin).toHaveText(code)
+   await page.screenshot({path:info.outputPath(kind+'.png')})
+   await student.goto('/progress?view=vijueshmeria')
+   await student.locator('.pin-link').click()
+   const input=student.getByLabel('Kodi 4-shifror i profesorit')
+   const send=student.getByRole('button',{name:'Konfirmo praninë'})
+   if(kind==='lecture'){
+    await input.fill('000')
+    await expect(send).toBeDisabled()
+    await input.fill(code==='0000'?'0001':'0000')
+    await send.click()
+    await expect(student.locator('main [role=alert]')).toContainText('gabuar')
+    await student.getByText('Shkruaj kod tjetër').click()
+   }
+   await input.fill(code)
+   await student.screenshot({path:info.outputPath('student.png')})
+   await send.click()
+   await expect(student.getByText('Vijueshmëria u konfirmua')).toBeVisible()
+   await expect(page.getByText('Arta Kola',{exact:true})).toBeVisible()
+   const again=await api(student,'/api/check-in','POST',{token:code})
+   expect(again.body.duplicate).toBe(true)
+   const rows=await sql`select cs.kind,extract(epoch from cs.checkin_ends_at-cs.updated_at) as lifetime from attendance_records ar join class_sessions cs on cs.id=ar.session_id`
+   expect(rows).toHaveLength(codes.length)
+   expect(Number(rows.find(r=>r.kind===kind)?.lifetime)).toBe(120)
+  }
+  if(process.env.WAIT_FOR_PIN_EXPIRY){
+   await expect(page.locator('.pin-display')).toHaveCount(0,{timeout:125_000})
+   await page.waitForTimeout(500)
+  }else{
+   await sql`update class_sessions set checkin_ends_at=clock_timestamp()-interval '1 second' where state='open'`
+  }
+  await login(student,'studentTwo')
+  for(const token of codes){
+   const result=await api(student,'/api/check-in','POST',{token})
+   expect(result.status).toBe(409)
+  }
+  expect(await sql`select id from attendance_records`).toHaveLength(2)
+ }finally{await student.close()}
+})

@@ -41,6 +41,7 @@ async function setup(page: Page) {
   expect(challenge.status).toBe(201);
   return {
     token: challenge.body.token as string,
+    code: challenge.body.code as string,
     semesterId: hour.semester_id as string,
     sessionId: hour.id as string,
   };
@@ -254,7 +255,7 @@ test("expired QR and missing QR have actionable exits and do not establish atten
   const student = await context.newPage();
   try {
     await student.goto("/check-in");
-    await expect(student.getByText(/Skano QR-në aktive/)).toBeVisible();
+    await expect(student.getByText(/skano QR-në aktive/i)).toBeVisible();
     await expect(
       student.getByRole("link", { name: "Hap vijueshmërinë time" }),
     ).toBeVisible();
@@ -343,3 +344,17 @@ test("student sign-in and sign-out recover from interrupted network requests", a
     await context.close();
   }
 });
+
+test('four digits also work for first registration without GitHub',async({page,browser})=>{
+ const {code}=await setup(page)
+ const student=await browser.newPage({viewport:{width:320,height:800}})
+ try{
+  await student.goto('/check-in')
+  await student.getByLabel('Kodi 4-shifror i profesorit').fill(code)
+  await student.getByText('Konfirmo praninë',{exact:true}).click()
+  await fill(student,'Lira','CODE-204','lira204@example.test')
+  await student.getByRole('button',{name:'Regjistrohu dhe konfirmo vijueshmërinë'}).click()
+  await expect(student.getByText('Vijueshmëria u konfirmua')).toBeVisible()
+  await fits(student,320)
+ }finally{await student.close()}
+})

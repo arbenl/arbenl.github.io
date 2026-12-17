@@ -3,7 +3,7 @@ import {createHash} from 'node:crypto';
 const root='lendet/2026-2027/mobile/';
 const progress='https://aab-mobile-attendance.vercel.app/progress';
 const version=createHash('sha256').update(await readFile('assets/course-skin.css')).digest('hex').slice(0,12);
-const bar=`<div class="study-nav" role="navigation" aria-label="Portali i studentit"><div><a href="/" aria-label="Ballina"><img src="/img/aab_logo_transparent.png" alt="Kolegji AAB"></a><a href="/lendet/">Lëndët</a><a href="/${root}">Mobile</a><a href="${progress}">Karta ime</a><a href="${progress}?view=piket">Pikët</a><a href="${progress}?view=detyrat">Detyrat</a><a href="${progress}?view=vijueshmeria">Vijueshmëria</a></div></div>`;
+const bar=`<div class="study-nav" role="navigation" aria-label="Portali i studentit"><div><a href="/" aria-label="Ballina"><img src="/img/aab_logo_transparent.png" alt="Kolegji AAB"></a><a href="/lendet/">Lëndët</a><a href="/${root}">Mobile</a><a href="${progress}">Karta ime</a><a href="${progress}?view=piket">Pikët</a><a href="${progress}?view=detyrat">Detyrat</a><a href="${progress}?view=vijueshmeria">Vijueshmëria</a><a href="https://aab-mobile-attendance.vercel.app/check-in">Regjistro praninë</a></div></div>`;
 for(const page of await readdir(root,{recursive:true})){
  if(!page.endsWith('.html'))continue;
  let html=await readFile(root+page,'utf8');

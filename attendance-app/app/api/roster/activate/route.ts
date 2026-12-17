@@ -13,7 +13,7 @@ const activationSchema = z.object({
   groupName: z.enum(["G1", "G2"]).optional(),
   beforeClass: z.boolean().optional(),
   registrationPermit: z.string().max(1500).optional(),
-  token: z.string().regex(/^[0-9a-f]{64}$/u).optional(),
+  token: z.string().regex(/^(?:[0-9a-f]{64}|[0-9]{4})$/u).optional(),
   studentId: z.string().trim().min(1).max(100),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),

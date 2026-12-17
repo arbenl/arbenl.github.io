@@ -453,6 +453,7 @@ export default function StudentDashboard({
             )}
           </div>
         )}
+        {(tab === 0 || tab === 3) && <a className="action pin-link" href="/check-in">Regjistro praninë · Kodi 4-shifror</a>}
         {tab === 0 && (
           <section className="summary-strip" aria-label="Ecuria e semestrit">
             <button onClick={() => go(2, 2)}>Të dorëzuara <b>{ready ? count : "—"}</b></button>

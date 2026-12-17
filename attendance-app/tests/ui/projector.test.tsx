@@ -334,7 +334,7 @@ describe("live projector", () => {
     render(<LiveProjector sessionId={SESSION_ID} />);
     await settle();
     expect(screen.getByText(
-      "Mos e shpërndani QR-në. Çdo hyrje shfaqet live dhe regjistrohet me kohën e serverit.",
+      "Mos e shpërndani kodin. Çdo hyrje shfaqet live dhe regjistrohet me kohën e serverit.",
     )).toBeTruthy();
   });
 });

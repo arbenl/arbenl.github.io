@@ -64,13 +64,13 @@ describe("classroom registration", () => {
   it("explains first QR entry on anonymous student history", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 401 }));
     const view = render(<StudentPage />);
-    await view.findByText(/Për hyrjen e parë pa GitHub, skano QR-në aktive/);
+    await view.findByText(/Për hyrjen e parë pa GitHub, përdor kodin aktiv/);
     expect(view.getByRole("button", { name: /GitHub/ })).toBeTruthy();
   });
   it("explains first QR entry on anonymous profile setup", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 401 }));
     const view = render(<ProfileForm />);
-    await view.findByText(/Për regjistrimin e parë pa GitHub, skano QR-në aktive/);
+    await view.findByText(/Për regjistrimin e parë pa GitHub, përdor kodin aktiv/);
   });
   for (const [error, expected] of [["invalid_qr", /QR-ja ka skaduar/], ["profile_conflict", /Të dhënat nuk përputhen/], ["rate_limited", /Prit pak/]]) {
     it(`translates ${error} and preserves entered profile`, async () => {

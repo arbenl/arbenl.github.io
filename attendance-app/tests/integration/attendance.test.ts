@@ -487,8 +487,7 @@ describe("HTTP route contracts", () => {
     );
     const token = challengeBodies.find(
       ({ token: candidate }) =>
-        createHash("sha256").update(candidate).digest("hex") ===
-        activeChallenge[0].token_hash,
+        activeChallenge.some(row=>row.token_hash===createHash("sha256").update(candidate).digest("hex")),
     )?.token;
     expect(token).toBeTruthy();
 
@@ -1026,7 +1025,9 @@ describe("PostgreSQL rate limiting", () => {
       select encode(token_hash, 'hex') as token_hash from qr_challenges
       where session_id = ${classSession.id}
     `;
-    expect(activeChallenges).toHaveLength(10);
+    expect(activeChallenges).toHaveLength(11); // ten QR tokens and one stable classroom code
+    expect(new Set(challengeResults.map(r=>r.code)).size).toBe(1);
+    expect(challengeResults[0].code).toMatch(/^[0-9]{4}$/);
     const token = challengeResults[0].token;
     expect(activeChallenges.map(({ token_hash }) => token_hash)).toContain(
       createHash("sha256").update(token).digest("hex"),
@@ -1816,7 +1817,7 @@ describe("direct course QR launch", () => {
     ]);
     expect(a.id).toBe(b.id);
     expect(a.checkinEndsAt).toEqual(b.checkinEndsAt);
-    expect(new Date(a.checkinEndsAt!).getTime() - new Date(a.updatedAt).getTime()).toBe(60_000);
+    expect(new Date(a.checkinEndsAt!).getTime() - new Date(a.updatedAt).getTime()).toBe(120_000);
     const challenge = await attendanceService.createChallenge(professor, a.id, "192.0.2.60");
     expect(new Date(challenge.expiresAt).getTime()).toBe(new Date(a.checkinEndsAt!).getTime());
     expect(a.state).toBe("open");

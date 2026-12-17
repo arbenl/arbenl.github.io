@@ -610,3 +610,8 @@ footer {
   }
 }
 .guide{display:flex;justify-content:start;padding:7px 0 14px 56px;color:var(--c);font-size:14px;border-bottom:1px solid var(--line)}
+a.pin-home{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;background:#006657;color:white;border-radius:14px;padding:13px 8px;margin:14px 0;text-decoration:none;font-weight:700}
+a.pin-home:hover{background:#004e43}
+.pin-home svg{width:20px;height:20px}
+.pin-home small{font-weight:500;font-size:14px;color:white}
+@media(max-width:440px){.pin-home small{width:100%;text-align:center}}

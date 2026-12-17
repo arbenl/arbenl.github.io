@@ -90,7 +90,7 @@ const studentTools =
     "pink",
   );
 const staffActions =
-  action("qr", "Paneli dhe QR", app + "staff", true) +
+  action("qr", "Paneli dhe kodi", app + "staff", true) +
   action("screen", "RideShare", classroom);
 const extraTools = `<details id="kolokviumi-2"><summary>Kollokviumet dhe rezultatet</summary>
 <a href="${app}staff/colloquium?test=2">Kollokviumi II</a>
@@ -221,6 +221,7 @@ export async function buildHome(weeks, plan, assetUrl) {
  <body class="${prof ? "prof" : "student"}"><a class="skip" href="#main">Kalo te përmbajtja</a>
 ${portalHeader("Ballina",prof,home)}
  <main id="main" data-zone="${plan.timezone}"><div class="flex" id="mobile-2026-2027"><div><div class="eyebrow">Hapësira e ${role} &nbsp; / &nbsp; 2026–2027</div><h1>Programimi për Pajisje Mobile</h1></div><a class="btn desktop" href="/lendet/">${i("book")}Ndërro lëndën</a></div>
+${prof ? "" : `<a class="pin-home" href="${app}check-in">${i("qr")} Regjistro praninë <small>Kodi 4-shifror · 2 minuta</small></a>`}
  <section class="hero">${svg}<div id="focus"><span class="badge">2026/2027</span><h2>Kalendari i lëndës</h2><p>Ligjëratat, ushtrimet dhe rezultatet</p><div class="actions">${prof ? staffActions : action("book", "Hap lëndën", course, true) + action("send", "Dorëzimet", course + "dorezimet.html")}</div></div></section>
  <div class="grid"><section class="panel"><div class="head"><h3>${prof ? "Materialet për orën" : "Materialet e javës"}</h3><a class="link" href="${course}#javet" data-open="weeks">15 javët ${i("arrow")}</a></div>
  <div id="materials">${fallback}</div></section>

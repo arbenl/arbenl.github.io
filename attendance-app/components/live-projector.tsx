@@ -8,6 +8,7 @@ import { getRetryDelaySeconds, type LiveSnapshot } from "../lib/attendance/live-
 
 interface Challenge {
   token: string;
+  code: string;
   expiresAt: string;
   serverTime: string;
 }
@@ -72,12 +73,12 @@ export function LiveProjector({ sessionId }: LiveProjectorProps) {
         }
         clockOffsetRef.current = Date.parse(incoming.serverTime) - Date.now();
         setServerNow(Date.parse(incoming.serverTime));
+        setChallenge(incoming);
         const image = await QRCode.toDataURL(
           `${window.location.origin}/check-in#token=${incoming.token}`,
           { width: 560, margin: 2, errorCorrectionLevel: "M" },
         );
         if (active && isOpen(snapshotRef.current)) {
-          setChallenge(incoming);
           setQrImage(image);
         }
       } catch {
@@ -176,6 +177,12 @@ export function LiveProjector({ sessionId }: LiveProjectorProps) {
         <div className="projector-countdown" aria-label="Koha e mbetur">
           {countdown}
         </div>
+        {snapshot?.state === "open" && challenge?.code && now < qrDeadline && (
+          <div className="pin-display">
+            <strong aria-label="Kodi i pranisë">{challenge.code}</strong>
+            <p>arbenl.github.io → Regjistro praninë</p>
+          </div>
+        )}
         {showQr ? (
           <Image
             className="projector-qr-image"
@@ -186,7 +193,7 @@ export function LiveProjector({ sessionId }: LiveProjectorProps) {
             priority
             unoptimized
           />
-        ) : (
+        ) : challenge?.code && now < qrDeadline ? null : (
           <div className="projector-qr-placeholder" aria-live="polite">
             {snapshot?.state === "closed" || snapshot?.state === "cancelled"
               ? "Check-in u mbyll"
@@ -194,14 +201,14 @@ export function LiveProjector({ sessionId }: LiveProjectorProps) {
                 ? "Në pritje që sesioni të hapet"
               : remainingSeconds === 0 && snapshot
                 ? "Afati për check-in përfundoi"
-                : "Duke përgatitur QR-në…"}
+                : "Duke përgatitur kodin…"}
           </div>
         )}
         <p className="projector-guidance">
-          Mos e shpërndani QR-në. Çdo hyrje shfaqet live dhe regjistrohet me kohën e serverit.
+          Mos e shpërndani kodin. Çdo hyrje shfaqet live dhe regjistrohet me kohën e serverit.
         </p>
         <p className="projector-guidance">
-          Hyni me GitHub dhe përgatitni profilin para hapjes së QR-së. Gjatë numërimit 60-sekondësh skanoni kodin; regjistrimi përfundon vetëm kur telefoni shfaq “Vijueshmëria u konfirmua”.
+          Shkruani kodin brenda 2 minutave ose skanoni QR-në. Prisni mesazhin “Vijueshmëria u konfirmua”.
         </p>
       </section>
 

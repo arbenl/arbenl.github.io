@@ -9,3 +9,10 @@ body:has(.student-entry) .aab-mark{background:#006958;color:white}
 .student-entry .secondary-link,.student-entry .student-control:not(.primary-action){color:#006958;background:#f0f7f6;border-color:#a8d4ca}
 .student-entry .status-card p{color:#40576b}
 .student-entry .report-week-picker a[aria-current]{background:#006958}
+.pin-entry #attendance-pin{font:700 2.4rem/1.4 monospace;letter-spacing:.36em;text-indent:.36em;text-align:center;height:4.6rem;width:100%;border:2px solid #398777;border-radius:14px;color:#102e42;background:white}
+.pin-entry .primary-action:disabled{opacity:.65}
+.projector-shell .projector-qr-image{width:min(100%,15rem);margin-inline:auto}
+.projector-shell .projector-countdown{margin:.4rem 0;font-size:clamp(2rem,5vw,4rem)}
+.pin-display{text-align:center;margin:0 0 1rem}
+.pin-display strong{display:block;letter-spacing:.08em;font:800 clamp(3.6rem,10vw,9rem)/1.1 monospace;letter-spacing:.08em;color:#88f8ce}
+.pin-display p{font-size:clamp(1rem,1.7vw,1.6rem);font-weight:650;margin:.4rem 0}

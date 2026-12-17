@@ -69,7 +69,7 @@ const RATE_LIMITS = {
 
 export class AttendanceServiceError extends Error {
   constructor(
-    readonly status: 400 | 401 | 403 | 404 | 409 | 429,
+    readonly status: 400 | 401 | 403 | 404 | 409 | 429 | 503,
     readonly code: string,
     message: string,
     readonly retryAfter?: number,
@@ -1081,8 +1081,34 @@ async function createChallenge(
       expiresAt: Date;
       serverTime: Date;
     };
+    // The session lock serializes projector refreshes. The unique hash also
+    // prevents two different classes from claiming the same active code.
+    const codes = Array.from({length: 16}, (_,i) => {
+      const digest = createHmac("sha256", getEnv().NEXTAUTH_SECRET)
+        .update("attendance:issue:"+sessionId+":"+toIso(challenge.expiresAt)+":"+i).digest();
+      const code = String(digest.readUInt32BE(0) % 10000).padStart(4,"0");
+      return {code, hash:hashChallengeToken(code)};
+    });
+    const existing = await transaction.select({hash:qrChallenges.tokenHash}).from(qrChallenges)
+      .where(and(eq(qrChallenges.sessionId, sessionId),inArray(qrChallenges.tokenHash,codes.map(c=>c.hash))));
+    let code = codes.find(c=>existing.some(r=>c.hash.equals(r.hash)))?.code;
+    if (!code) {
+      for (const candidate of codes) {
+        const claimed = await transaction.execute(sql`
+          insert into qr_challenges (session_id,token_hash,expires_at)
+          values (${sessionId},${candidate.hash},${row.checkinEndsAt})
+          on conflict (token_hash) do update set session_id=excluded.session_id,
+            expires_at=excluded.expires_at, created_at=statement_timestamp()
+          where qr_challenges.expires_at < statement_timestamp() - interval '10 minutes'
+          returning id
+        `);
+        if (claimed.length) { code=candidate.code; break; }
+      }
+    }
+    if (!code) throw new AttendanceServiceError(503,"code_busy","Provo përsëri.");
     return {
       token,
+      code,
       expiresAt: toIso(challenge.expiresAt),
       serverTime: toIso(challenge.serverTime),
     };

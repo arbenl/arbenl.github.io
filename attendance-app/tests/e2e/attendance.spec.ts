@@ -88,7 +88,7 @@ for (const viewport of [
       await test.step("automatic calendar and one-time roster import", async () => {
         await professor.setViewportSize(viewport);
         await professor.goto("/staff");
-        await expect(professor.getByRole("heading", { name: "Hap QR-në e orës" })).toBeVisible();
+        await expect(professor.getByRole("heading", { name: "Hap kodin e pranisë" })).toBeVisible();
         await expect(professor.getByText("Duke ngarkuar panelin…")).toHaveCount(0);
         await professor.locator(".calendar-history > summary").click();
         await expect(professor.locator('a[href="/staff/qr?week=3&kind=lecture&group=G1"]')).toBeVisible();

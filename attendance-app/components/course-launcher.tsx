@@ -13,7 +13,7 @@ export function CourseLauncher({ week, kind, group }: { week: number; kind: "lec
       body: JSON.stringify({ week, kind, group }),
     }).then(async (response) => {
       const body = await response.json();
-      if (!response.ok) throw new Error(body.error?.message ?? "QR-ja nuk mund të hapet.");
+      if (!response.ok) throw new Error(body.error?.message ?? "Kodi nuk mund të hapet.");
       setSessionId(body.sessionId);
     }).catch((reason) => setError(reason instanceof Error ? reason.message : "Lidhja dështoi."));
   }, [week, kind, group]);
@@ -21,7 +21,7 @@ export function CourseLauncher({ week, kind, group }: { week: number; kind: "lec
   return <main className="page-shell"><section className="status-card">
     <h1>Java {week} · {kind === "lecture" ? `Ligjëratë${group ? ` · ${group}` : ""}` : `Ushtrime · ${group}`}</h1>
     {error ? <><p role="alert">{error}</p><button onClick={() => window.location.reload()}>Provo përsëri</button></>
-      : <p role="status">Duke hapur QR-në për këtë orë…</p>}
+      : <p role="status">Duke hapur kodin për këtë orë…</p>}
     <p><a href="/staff">Kthehu te paneli</a></p>
   </section></main>;
 }

@@ -70,8 +70,7 @@ export default function StudentHistory() {
         <aside className="student-checkin-guide" aria-label="Si bëhet check-in">
           <strong>Si bëhet check-in?</strong>
           <p>
-            QR-ja shfaqet nga profesori në projektor gjatë orës. Hape kamerën e telefonit,
-            skanoje QR-në dhe ndiq lidhjen; regjistrimi përfundon në atë faqe.
+            <a href="/check-in">Regjistro praninë</a> me kodin 4-shifror brenda 2 minutave. Mund të skanosh edhe QR-në.
           </p>
         </aside>
         <p><a className="admin-link" href="/progress">Karta ime · Pjesëmarrja, testi dhe detyrat →</a></p><p><a href="/colloquium">Kolokviumi I · Hyrja dhe rezultatet →</a></p>
@@ -80,7 +79,7 @@ export default function StudentHistory() {
         {state === "loading" ? <p role="status">Duke ngarkuar…</p> : null}
         {state === "auth" ? (
           <div className="student-stack">
-            <p>Për hyrjen e parë pa GitHub, skano QR-në aktive të profesorit gjatë orës dhe regjistrohu me emailin e fakultetit ose privat. Nëse përdor tashmë GitHub, mund të hysh me të njëjtën llogari.</p>
+            <p>Për hyrjen e parë pa GitHub, përdor kodin aktiv të profesorit gjatë orës dhe regjistrohu me emailin e fakultetit ose privat. Nëse përdor tashmë GitHub, mund të hysh me të njëjtën llogari.</p>
             <a className="admin-link" href="/student/activate">Përgatit profilin me GitHub (opsionale)</a>
             <SignIn callbackUrl="/student" />
           </div>
@@ -89,7 +88,7 @@ export default function StudentHistory() {
         {state === "ready" && history ? (
           <>
             <SwitchAccount callbackUrl="/student" />
-            {history.profile ? <p className="student-checkin-guide"><strong>{history.profile.fullName} · {history.profile.groupName}</strong><br />Profili yt është ruajtur. Në orën tjetër vetëm skano QR-në.</p>
+            {history.profile ? <p className="student-checkin-guide"><strong>{history.profile.fullName} · {history.profile.groupName}</strong><br />Profili yt është ruajtur. Në orën tjetër shkruaj kodin e ri.</p>
               : <p className="student-checkin-guide">Bëje gati profilin para orës. <a href="/student/activate">Regjistrohu një herë →</a></p>}
             <dl className="history-totals">
               <div><dt>Gjithsej</dt><dd>{history.totals.sessions}</dd></div>

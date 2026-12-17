@@ -22,8 +22,8 @@ export default async function CourseQRPage({ searchParams }: {
     if (!(error instanceof AuthorizationError)) throw error;
     const callback = `/staff/qr?week=${week}&kind=${kind}${selectedGroup ? `&group=${selectedGroup}` : ""}`;
     return <main className="page-shell" id="permbajtja-kryesore"><section className="status-card">
-      <h1>QR-ja hapet vetëm nga profesori</h1>
-      <p>Pas hyrjes hapet automatikisht QR-ja e javës {week}, {kind === "lecture" ? "ligjëratë" : "ushtrime"}{selectedGroup ? ` për ${selectedGroup}` : ""}.</p>
+      <h1>Kodi hapet vetëm nga profesori</h1>
+      <p>Pas hyrjes hapet automatikisht kodi i javës {week}, {kind === "lecture" ? "ligjëratë" : "ushtrime"}{selectedGroup ? ` për ${selectedGroup}` : ""}.</p>
       <a className="admin-link" href={`/api/auth/signin?callbackUrl=${encodeURIComponent(callback)}`}>Hyr me GitHub</a>
     </section></main>;
   }

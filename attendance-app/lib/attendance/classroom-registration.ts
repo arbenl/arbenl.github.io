@@ -10,7 +10,7 @@ type Database = (typeof import("../db/client"))["db"];
 type Executor = Pick<Database, "execute">;
 const database = async () => (await import("../db/client")).db;
 const registrationSchema = z.object({
-  token: z.string().min(16).max(256),
+  token: z.union([z.string().min(16).max(256), z.string().regex(/^[0-9]{4}$/)]),
   email: z.string().trim().toLowerCase().email().max(254),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
@@ -93,6 +93,9 @@ export async function registerClassroomStudent(input: unknown, ip: string): Prom
   const name = `${data.firstName} ${data.lastName}`.replace(/\s+/gu, " ").normalize("NFC");
   const hash = hashChallengeToken(data.token);
   const db = await database();
+  if (data.token.length === 4) {
+    await consumeLimit(db, "classroom_identity", JSON.stringify(["pin",data.email,studentId]), 6);
+  }
   const candidates = await db.execute(sql`select session_id as "sessionId" from qr_challenges where token_hash=${hash}`);
   const sessionId = candidates[0]?.sessionId as string | undefined;
   // Invalid tokens share a bounded per-IP bucket, without retaining tokens or contact info.

@@ -57,7 +57,7 @@ export function ClassroomLogin({ token, onAuthenticated }: ClassroomLoginProps) 
       if (result?.ok && !result.error) {
         onAuthenticated();
       } else {
-        setMessage(registrationErrors[result?.error ?? ""] ?? "Hyrja nuk u krye. QR-ja mund të ketë skaduar ose të dhënat nuk përputhen. Kontrollo të dhënat dhe skano QR-në e re të profesorit.");
+        setMessage(token.length===4 && result?.error==="invalid_qr" ? "Kodi është i gabuar ose ka skaduar. Shkruaj kodin aktiv." : registrationErrors[result?.error ?? ""] ?? "Hyrja nuk u krye. QR-ja mund të ketë skaduar ose të dhënat nuk përputhen. Kontrollo të dhënat dhe skano QR-në e re të profesorit.");
       }
     } catch {
       setMessage("Lidhja dështoi. Provo sërish; nëse QR-ja ka skaduar, skano QR-në e re të profesorit.");
@@ -69,9 +69,9 @@ export function ClassroomLogin({ token, onAuthenticated }: ClassroomLoginProps) 
   if (readiness === "loading") return <p role="status">Duke kontrolluar regjistrimin me QR…</p>;
   if (readiness === "unavailable") return <div><p role="alert">Regjistrimi me QR është përkohësisht i padisponueshëm. Kontrollo internetin dhe provo përsëri.</p><button className="student-control" type="button" onClick={()=>{setReadiness("loading");setReadinessAttempt(n=>n+1);}}>Provo përsëri</button></div>;
 
-  return <form aria-label="Regjistrohu me QR" className="student-form" onSubmit={submit}>
+  return <form aria-label={token.length===4 ? "Regjistrohu me kod" : "Regjistrohu me QR"} className="student-form" onSubmit={submit}>
     <h2>Regjistrohu një herë</h2>
-    <p className="form-guidance">Plotëso të dhënat gjatë orës me QR-në aktive të profesorit. Pranohet emaili i fakultetit ose privat; nuk duhet fjalëkalim apo kod emaili.</p>
+    <p className="form-guidance">Plotëso të dhënat gjatë orës me kodin aktiv të profesorit. Pranohet emaili i fakultetit ose privat; nuk duhet fjalëkalim apo kod emaili.</p>
     <label htmlFor="classroom-firstName">Emri</label>
     <input id="classroom-firstName" name="firstName" autoComplete="given-name" maxLength={100} className="student-control" required disabled={submitting} />
     <label htmlFor="classroom-lastName">Mbiemri</label>

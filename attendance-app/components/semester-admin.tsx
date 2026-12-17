@@ -197,8 +197,8 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
           const finished = existing?.state === "closed" || existing?.state === "cancelled";
           const live = existing?.state === "open";
           const href = finished ? `/staff?sessionId=${existing.id}#session-admin-title` : live ? `/staff/project/${existing.id}` : `/staff/qr?week=${planned.weekNumber}&kind=${planned.kind}${planned.groupName === CURRENT_COURSE.groupName ? "" : `&group=${planned.groupName}`}`;
-          return <a data-priority={live || (!finished && !liveSession && currentSlot===planned) ? "yes" : undefined} title={finished ? "Ora ka përfunduar. Hap regjistrin e kësaj ore." : live ? "Shfaq QR-në e orës që është e hapur." : "Hap QR-në vetëm kur klasa është gati."} className="admin-link" key={`${planned.kind}-${planned.groupName}`} href={href}>
-            {finished ? "Regjistri " : live ? "QR aktiv · " : "QR "}{planned.kind === "lecture" ? `Ligjëratë · ${planned.groupName === CURRENT_COURSE.groupName ? "G1 + G2" : planned.groupName}` : `Ushtrime · ${planned.groupName}`} <span className="qr-time">{planned.startTime}</span>
+          return <a data-priority={live || (!finished && !liveSession && currentSlot===planned) ? "yes" : undefined} title={finished ? "Ora ka përfunduar. Hap regjistrin e kësaj ore." : live ? "Shfaq kodin e orës që është e hapur." : "Hap kodin vetëm kur klasa është gati."} className="admin-link" key={`${planned.kind}-${planned.groupName}`} href={href}>
+            {finished ? "Regjistri " : live ? "Kodi aktiv · " : "Kodi · "}{planned.kind === "lecture" ? `Ligjëratë · ${planned.groupName === CURRENT_COURSE.groupName ? "G1 + G2" : planned.groupName}` : `Ushtrime · ${planned.groupName}`} <span className="qr-time">{planned.startTime}</span>
             {finished && <span className="session-link-status">{existing.state === "cancelled" ? "E anuluar" : "E mbyllur"}</span>}
           </a>;
         })}
@@ -211,18 +211,18 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
       {message ? <p className="admin-message" role="status">{message}</p> : null}
 
       <section className="admin-section" aria-labelledby="course-qr-title">
-        <h2 id="course-qr-title">Hap QR-në e orës</h2>
-        <p>Hape QR-në kur klasa të jetë gati. Regjistrimi zgjat {CHECKIN_WINDOW_SECONDS} sekonda.</p>
+        <h2 id="course-qr-title">Hap kodin e pranisë</h2>
+        <p>Hape kodin kur klasa të jetë gati. Regjistrimi zgjat {CHECKIN_WINDOW_SECONDS / 60} minuta.</p>
         {focusWeek ? <div className="semester-list" data-current-qr-week={focusWeek}>
           <p>{liveSession ? "Orë e hapur" : moment.status === "today" ? "Ora e sotme" : "Ora e radhës"} · Java {focusWeek}</p>
           {lectures.filter(item => item.weekNumber === focusWeek).map(renderWeek)}
         </div> : <p>Orari i semestrit përfundoi. Për orë zëvendësuese përdor administrimin manual.</p>}
         <details><summary>Si funksionon regjistrimi?</summary>
-          <p>Studentët e të dy grupeve mund ta skanojnë QR-në. Ata që nuk kanë GitHub përdorin emailin e regjistruar. Pas konfirmimeve mund ta mbyllësh orën nga regjistri. Pas skadimit serveri e mbyll automatikisht regjistrimin.</p>
+          <p>Studentët e të dy grupeve mund ta shkruajnë kodin 4-shifror ose ta skanojnë QR-në. Ata që nuk kanë GitHub përdorin emailin e regjistruar. Pas konfirmimeve mund ta mbyllësh orën nga regjistri. Pas skadimit serveri e mbyll automatikisht regjistrimin.</p>
         </details>
         <details className="calendar-history">
           <summary>Javët e tjera · Kalendari i plotë</summary>
-          <p>Orët e kaluara dhe të ardhshme mbeten këtu. Hap QR-në vetëm kur klasa është gati; për orët e mbyllura hapet regjistri.</p>
+          <p>Orët e kaluara dhe të ardhshme mbeten këtu. Hap kodin vetëm kur klasa është gati; për orët e mbyllura hapet regjistri.</p>
           <div className="semester-list">{lectures.filter(item => item.weekNumber !== focusWeek).map(renderWeek)}</div>
         </details>
       </section>

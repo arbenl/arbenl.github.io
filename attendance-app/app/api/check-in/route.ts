@@ -8,7 +8,7 @@ import {
 import { getCurrentSession } from "@/lib/auth/session";
 
 const checkInSchema = z.object({
-  token: z.string().regex(/^[0-9a-f]{64}$/u),
+  token: z.string().regex(/^(?:[0-9a-f]{64}|[0-9]{4})$/u),
 });
 
 export async function POST(request: Request): Promise<Response> {

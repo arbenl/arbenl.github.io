@@ -44,6 +44,7 @@ export default async function ProgressPage({
         <section className="status-card">
           <p className="eyebrow">Mobile 2026/2027</p>
           <h1>Karta e studentit</h1>
+          <Link className="admin-link" href="/check-in">Regjistro praninë · Kodi 4-shifror</Link>
           {selected > 0 && <p className="entry-target">Pas hyrjes hapet seksioni “{viewNames[selected]}”.</p>}
           <p>
             {needsActivation ? "GitHub-i u njoh, por nuk u gjet një profil i lidhur me këtë llogari." : "Hyr me llogarinë tënde GitHub për të hapur kartën nga çdo telefon ose shfletues."}
@@ -62,7 +63,7 @@ export default async function ProgressPage({
           <p>
             Nëse je regjistruar fillimisht me QR dhe email, lidh GitHub-in një
             herë nga karta në pajisjen ku je i kyçur. Për regjistrimin e parë në
-            lëndë skano QR-në e profesorit gjatë orës.
+            lëndë shkruaj kodin e profesorit gjatë orës.
           </p>
 
           <p>
@@ -129,7 +130,7 @@ export default async function ProgressPage({
           </p>
         )}
         <p>
-          Pjesëmarrja nga QR-ja, rezultatet e publikuara të testit dhe dorëzimet
+          Pjesëmarrja e regjistruar, rezultatet e publikuara të testit dhe dorëzimet
           në GitHub.
         </p>
         <p>

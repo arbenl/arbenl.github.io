@@ -210,7 +210,7 @@ describe("student check-in", () => {
 
     expect(window.sessionStorage.getItem("attendance-check-in")).toBeNull();
     expect(fetchMock.mock.calls.filter(([url]) => url === "/api/check-in")).toHaveLength(1);
-    expect(callback.getByRole("alert").textContent).toMatch(/skano qr-në/i);
+    expect(callback.getByLabelText(/Kodi 4-shifror/)).toBeTruthy();
   });
 
   it("preserves the token when the inline semester load requires re-authentication and resumes after callback", async () => {
@@ -383,7 +383,7 @@ describe("student check-in", () => {
     await act(async () => Promise.resolve());
 
     expect(checkIns).toBe(1);
-    expect(view.getByRole("alert").textContent).toMatch(/skano përsëri/i);
+    expect(view.getByRole("alert").textContent).toMatch(/përdor kodin aktiv/i);
   });
 
   it("defines touch controls with a minimum height of 44 CSS pixels", () => {
@@ -423,7 +423,7 @@ for(const [code,message,expected] of [['invalid_challenge','This QR code is no l
 it('accepts a QR scanned into an already open check-in tab',async()=>{
  vi.spyOn(globalThis,'fetch').mockResolvedValue(jsonResponse({sessionTitle:'Ora e re',status:'present',duplicate:false}));
  const view=render(<CheckInResult/>);
- expect(view.getByRole('alert').textContent).toMatch(/Skano QR-në aktive/);
+ expect(view.getByLabelText(/Kodi 4-shifror/)).toBeTruthy();
  act(()=>{window.location.hash=`token=${TOKEN}`;window.dispatchEvent(new HashChangeEvent('hashchange'));});
  await view.findByRole('heading',{name:'Vijueshmëria u konfirmua'});
  expect(window.location.hash).toBe('');

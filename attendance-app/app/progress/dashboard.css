@@ -915,3 +915,4 @@ body:has(.a2) .app-header {
  .a2 .summary-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  .a2 .summary-strip button{padding:9px 2px;flex-direction:column-reverse;gap:3px;font-size:12px}
 }
+.a2 a.pin-link{display:flex;justify-content:center;margin-block:12px;grid-column:1/-1}
