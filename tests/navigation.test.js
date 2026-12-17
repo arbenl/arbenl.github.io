@@ -172,3 +172,21 @@ test('weekly menus keep each existing guide, projector and GitHub submission in 
   }
  }
 });
+
+test('catalogue, archive and profile share the portal navigation and current section',async()=>{
+ const pages=[
+  ['lendet/index.html','Lëndët'],['profili.html','Profili'],
+  ['vitet/2025-2026/index.html','Arkiva'],['vitet/2026-2027/index.html','Lëndët'],
+  ['lendet/2026-2027/mccc/index.html','Lëndët'],
+  ...['mobile','mccc'].flatMap(course=>['index.html','udhezim-provim.html'].map(file=>['lendet/2025-2026/'+course+'/'+file,'Arkiva']))
+ ];
+ for(const [file,section] of pages){
+  const html=await read(file);
+  for(const asset of ['home.css','directory.css','catalog.js'])assert.ok(html.includes('/assets/'+asset+'?v='),file);
+  const nav=html.match(/<nav aria-label="Navigimi kryesor">([\s\S]*?)<\/nav>/)[1];
+  assert.deepEqual([...nav.matchAll(/aria-current="page">([^<]+)/g)].map(m=>m[1]),[section],file);
+  for(const url of ['/','/profesor.html','/lendet/','/vitet/2025-2026/','/profili.html'])assert.ok(nav.includes('href="'+url+'"'),file);
+  assert.ok(!html.includes('/assets/catalog.css'),file);
+ }
+ assert.ok((await read('profili.html')).includes('href="/lendet/">Shfleto lëndët'));
+});

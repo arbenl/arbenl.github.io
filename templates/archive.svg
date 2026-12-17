@@ -1,0 +1,17 @@
+<svg class="scene books" viewBox="0 0 460 205" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <circle cx="325" cy="111" r="91" fill="#ffdd91"/>
+ <path d="M0 205Q97 99 206 152T460 85V205" fill="#a6ded1"/>
+ <path d="M152 205Q279 91 460 172V205" fill="#6ebdb1"/>
+ <g stroke="#183c4e" stroke-linejoin="round" stroke-width="3">
+ <path d="M75 183H420" stroke-linecap="round"/>
+ <rect x="115" y="60" width="37" height="122" rx="6" fill="#15685e"/>
+ <rect x="152" y="33" width="48" height="149" rx="6" fill="#f4af53"/>
+ <rect x="200" y="75" width="31" height="107" rx="4" fill="#fff9ec"/>
+ <g transform="rotate(17 235 177)"><rect x="235" y="49" width="42" height="128" rx="5" fill="#4a5c9e"/><path d="M243 66h26m-26 8h26m-26 86h26" stroke="#e5e5fc"/></g>
+ <path d="M123 78h21m-21 8h21m-21 78h21" stroke="#abdfcc"/>
+ <rect x="164" y="49" width="23" height="49" rx="3" fill="#fffae8"/><circle cx="176" cy="158" r="7" fill="#fff6e8"/>
+ <path d="M207 91h17m-17 66h17m-17 7h17"/>
+ <path d="M302 123h77l-11 59h-54Z" fill="#f7fbff"/>
+ <path d="M341 122q-24-35-42-27 3 28 42 27Zm0 0q6-44 43-48-4 36-43 48Zm0 0q-28-40-8-64 26 26 8 64Z" fill="#16836c"/>
+ </g>
+</svg>

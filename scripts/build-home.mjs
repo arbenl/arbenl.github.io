@@ -173,6 +173,15 @@ async function resources(w, prof) {
   }
   return rows || fallback;
 }
+export function portalHeader(active,prof=false,home="/"){
+  const links=[[home,"Ballina"],["/lendet/","Lëndët"],["/vitet/2025-2026/","Arkiva"],["/profili.html","Profili"]];
+  const onHome=active==="Ballina";
+  return `<header><nav aria-label="Navigimi kryesor"><img src="/img/aab_logo_transparent.png" alt="Kolegji AAB">
+ ${links.map(([url,label])=>`<a class="${label===active?'selected ':''}desktop" href="${url}"${label===active?' aria-current="page"':''}>${label}</a>`).join('')}
+ <div class="tabs"><a href="/" ${onHome&&!prof?'aria-current="page"':""}>${i("cap")}Student</a><a href="/profesor.html" ${prof?'aria-current="page"':""}>${i("user")}Profesor</a></div>
+ ${onHome?`<a href="/lendet/" class="mobile menu" aria-label="Menuja" data-open="menu">${i("menu")}</a>`:""}</nav></header>`;
+}
+
 export async function buildHome(weeks, plan, assetUrl) {
   const svg = await readFile("templates/rideshare.svg", "utf8");
   for (const prof of [false, true]) {
@@ -210,10 +219,7 @@ export async function buildHome(weeks, plan, assetUrl) {
  <link rel="icon" href="/img/aab_logo.png"><link rel="stylesheet" href="${await assetUrl("home.css")}">
  <script src="${await assetUrl("catalog.js")}" defer></script><script type="module" src="${await assetUrl("home.mjs")}"></script></head>
  <body class="${prof ? "prof" : "student"}"><a class="skip" href="#main">Kalo te përmbajtja</a>
- <header><nav aria-label="Navigimi kryesor"><img src="/img/aab_logo_transparent.png" alt="Kolegji AAB">
- <a class="selected desktop" href="${home}">Ballina</a><a class="desktop" href="/lendet/">Lëndët</a><a class="desktop" href="/vitet/2025-2026/">Arkiva</a><a class="desktop" href="/profili.html">Profili</a>
- <div class="tabs"><a href="/" ${prof ? "" : 'aria-current="page"'}>${i("cap")}Student</a><a href="/profesor.html" ${prof ? 'aria-current="page"' : ""}>${i("user")}Profesor</a></div>
- <a href="/lendet/" class="mobile menu" aria-label="Menuja" data-open="menu">${i("menu")}</a></nav></header>
+${portalHeader("Ballina",prof,home)}
  <main id="main" data-zone="${plan.timezone}"><div class="flex" id="mobile-2026-2027"><div><div class="eyebrow">Hapësira e ${role} &nbsp; / &nbsp; 2026–2027</div><h1>Programimi për Pajisje Mobile</h1></div><a class="btn desktop" href="/lendet/">${i("book")}Ndërro lëndën</a></div>
  <section class="hero">${svg}<div id="focus"><span class="badge">2026/2027</span><h2>Kalendari i lëndës</h2><p>Ligjëratat, ushtrimet dhe rezultatet</p><div class="actions">${prof ? staffActions : action("book", "Hap lëndën", course, true) + action("send", "Dorëzimet", course + "dorezimet.html")}</div></div></section>
  <div class="grid"><section class="panel"><div class="head"><h3>${prof ? "Materialet për orën" : "Materialet e javës"}</h3><a class="link" href="${course}#javet" data-open="weeks">15 javët ${i("arrow")}</a></div>
