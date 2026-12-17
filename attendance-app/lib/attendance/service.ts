@@ -924,7 +924,7 @@ async function listClassSessions(
 async function transitionClassSession(
   session: Session | null,
   sessionId: string,
-  input: { state: SessionState; reason: string },
+  input: { state: SessionState; reason: string; reopen?: boolean },
 ) {
   const db = await database();
   return db.transaction(async (transaction) => {
@@ -952,7 +952,14 @@ async function transitionClassSession(
         (current.state === "open" && input.state === "open")) {
       return current;
     }
-    const allowed =
+    const reopening = input.reopen===true && current.state==="closed" && input.state==="open";
+    if (input.reopen && !reopening) throw new AttendanceServiceError(409,"invalid_session_transition","Zgjidh një orë të mbyllur.");
+    if (reopening) {
+      // Invalidate any still-live links from an early closure. Retain the hashes
+      // briefly so that the new code cannot immediately reuse the previous PIN.
+      await transaction.execute(sql`update qr_challenges set expires_at=least(expires_at,statement_timestamp()) where session_id=${sessionId}`);
+    }
+    const allowed = reopening ||
       (current.state === "closed" && input.state === "draft") ||
       (current.state === "draft" && input.state === "open") ||
       (current.state === "open" && input.state === "closed") ||
@@ -1066,7 +1073,7 @@ async function createChallenge(
 
     await transaction.delete(qrChallenges).where(and(
       eq(qrChallenges.sessionId, sessionId),
-      sql`${qrChallenges.expiresAt} <= statement_timestamp()`,
+      sql`${qrChallenges.expiresAt} <= statement_timestamp() - interval '10 minutes'`,
     ));
     const inserted = await transaction.execute(sql`
       insert into qr_challenges (session_id, token_hash, expires_at)
@@ -1090,7 +1097,7 @@ async function createChallenge(
       return {code, hash:hashChallengeToken(code)};
     });
     const existing = await transaction.select({hash:qrChallenges.tokenHash}).from(qrChallenges)
-      .where(and(eq(qrChallenges.sessionId, sessionId),inArray(qrChallenges.tokenHash,codes.map(c=>c.hash))));
+      .where(and(eq(qrChallenges.sessionId, sessionId),sql`${qrChallenges.expiresAt} > statement_timestamp()`,inArray(qrChallenges.tokenHash,codes.map(c=>c.hash))));
     let code = codes.find(c=>existing.some(r=>c.hash.equals(r.hash)))?.code;
     if (!code) {
       for (const candidate of codes) {

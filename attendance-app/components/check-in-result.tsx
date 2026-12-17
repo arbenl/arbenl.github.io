@@ -225,12 +225,13 @@ export function CheckInResult() {
   if (view.phase === "auth") {
     return (
       <div className="student-stack">
+        <p role="status"><strong>Prania ende nuk është konfirmuar.</strong> Hyr me llogarinë tënde ose plotëso formularin. Prit mesazhin “Vijueshmëria u konfirmua”.</p>
         {changeCode}
-        <ClassroomLogin week={week} token={view.token} onAuthenticated={() => setAttempt((current) => current + 1)} />
         <p>Nëse përdor tashmë GitHub për vijueshmërinë, mund të hysh me të njëjtën llogari.</p>
         <button className="student-control primary-action" onClick={beginLogin} type="button">
           Hyr me GitHub
         </button>
+        <ClassroomLogin week={week} token={view.token} onAuthenticated={() => setAttempt((current) => current + 1)} />
       </div>
     );
   }

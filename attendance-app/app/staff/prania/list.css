@@ -31,3 +31,6 @@ body:has(.presence) .app-header{display:none}
  .presence :is(td,th){padding:5pt}
  .presence h1{font-size:20pt}
 }
+.presence .reopen{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0;padding:14px;border-radius:14px;background:#eff1ff}
+.presence .reopen span{flex:1 1 230px;font-size:14px}
+@media print{.presence .reopen{display:none}}

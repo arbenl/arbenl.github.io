@@ -8,6 +8,7 @@ import { getCurrentSession } from "@/lib/auth/session";
 
 const stateSchema = z.object({
   state: z.enum(["draft", "open", "closed", "cancelled"]),
+  reopen: z.boolean().optional(),
   reason: z.string().trim().min(1).max(500),
 });
 

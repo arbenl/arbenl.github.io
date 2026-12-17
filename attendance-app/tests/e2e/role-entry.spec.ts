@@ -291,3 +291,35 @@ test('professor opens all four class slots from the weekly calendar and returns 
   await guest.screenshot({path:info.outputPath('list.png')})
  }finally{await guest.close()}
 })
+
+test('staff recovery window keeps the original register and admits missing students exactly once',async({page,browser})=>{
+ await setup(page)
+ const student=await browser.newPage()
+ try{
+  await page.goto('/staff/qr?week=14&kind=lab&group=G1')
+  const old=await page.locator('.pin-display strong').innerText()
+  const [hour]=await sql`select id from class_sessions where state='open'`
+  const path='/api/class-sessions/'+hour.id+'/state'
+  await login(student,'studentOne')
+  expect((await api(student,'/api/check-in','POST',{token:old,week:14})).status).toBe(200)
+  expect((await api(page,path,'PATCH',{state:'closed',reason:'End initial window'})).status).toBe(200)
+  const action={state:'open',reopen:true,reason:'Recovery window'}
+  expect((await api(student,path,'PATCH',action)).status).toBe(403)
+  expect((await student.request.get('/api/staff/attendance-review?week=14')).status()).toBe(403)
+  await page.goto('/staff/prania?sessionId='+hour.id)
+  page.once('dialog',dialog=>dialog.accept())
+  await page.getByRole('button',{name:'Rihap praninë për 2 minuta'}).click()
+  const code=await page.locator('.pin-display strong').innerText()
+  expect(code).not.toBe(old)
+  expect((await api(student,'/api/check-in','POST',{token:code})).body.duplicate).toBe(true)
+  await login(student,'studentTwo')
+  expect((await api(student,'/api/check-in','POST',{token:old})).status).toBe(409)
+  expect((await api(student,'/api/check-in','POST',{token:code})).status).toBe(200)
+  const report=await api(page,'/api/staff/attendance-review?week=14')
+  expect(report.status).toBe(200)
+  expect(Number(report.body[0].confirmed)).toBe(2)
+  expect(report.body[0].unconfirmed).toEqual([])
+  expect(await sql`select id from attendance_records where session_id=${hour.id}`).toHaveLength(2)
+  expect(await sql`select id from class_sessions where week_number=14 and kind='lab' and group_name='G1'`).toHaveLength(1)
+ }finally{await student.close()}
+})

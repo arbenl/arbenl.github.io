@@ -72,8 +72,8 @@ export function ClassroomLogin({ token, week, onAuthenticated }: ClassroomLoginP
   if (readiness === "unavailable") return <div><p role="alert">Regjistrimi me QR është përkohësisht i padisponueshëm. Kontrollo internetin dhe provo përsëri.</p><button className="student-control" type="button" onClick={()=>{setReadiness("loading");setReadinessAttempt(n=>n+1);}}>Provo përsëri</button></div>;
 
   return <form aria-label={token.length===4 ? "Regjistrohu me kod" : "Regjistrohu me QR"} className="student-form" onSubmit={submit}>
-    <h2>Regjistrohu një herë</h2>
-    <p className="form-guidance">Plotëso të dhënat gjatë orës me kodin aktiv të profesorit. Pranohet emaili i fakultetit ose privat; nuk duhet fjalëkalim apo kod emaili.</p>
+    <h2>Hyr me të dhënat e studentit</h2>
+    <p className="form-guidance">Nëse ke profil, shkruaj indeksin dhe emailin e regjistrimit të parë. Mos krijo profil tjetër. Pranohet emaili i fakultetit ose privat; nuk duhet fjalëkalim apo kod emaili.</p>
     <label htmlFor="classroom-firstName">Emri</label>
     <input id="classroom-firstName" name="firstName" autoComplete="given-name" maxLength={100} className="student-control" required disabled={submitting} />
     <label htmlFor="classroom-lastName">Mbiemri</label>
@@ -90,7 +90,7 @@ export function ClassroomLogin({ token, week, onAuthenticated }: ClassroomLoginP
     <label htmlFor="classroom-email">Emaili i fakultetit ose emaili privat</label>
     <input id="classroom-email" name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} aria-describedby="classroom-email-help" className="student-control" required disabled={submitting} />
     <p id="classroom-email-help" className="form-guidance">Përdor emailin tënd dhe kontrolloje para ruajtjes. Profili ruhet për skanimet e ardhshme në këtë shfletues. Përdor kamerën dhe të njëjtin shfletues; shmang dritaren private. Nëse je nga grupi tjetër, mund të regjistrohesh në këtë orë.</p>
-    {message ? <p role="alert">{message}</p> : null}
+    {message ? <p role="alert">{message} Nëse nuk arrin të hysh, kërko nga profesori ta kontrollojë indeksin dhe praninë në regjistër.</p> : null}
     <button className="student-control primary-action" type="submit" disabled={submitting}>{submitting ? "Duke regjistruar…" : "Regjistrohu dhe konfirmo vijueshmërinë"}</button>
   </form>;
 }
