@@ -14,7 +14,7 @@ export default async function StaffPage({ searchParams }: {
   } catch (error) {
     if (!(error instanceof AuthorizationError)) throw error;
     return (
-      <main className="page-shell" id="permbajtja-kryesore">
+      <main className="page-shell student-entry staff-entry" id="permbajtja-kryesore">
         <section className="status-card" aria-labelledby="staff-access-title">
           <p className="eyebrow">Paneli i profesorit · 2026/2027</p>
           <h1 id="staff-access-title">Kërkohet hyrja e profesorit</h1>

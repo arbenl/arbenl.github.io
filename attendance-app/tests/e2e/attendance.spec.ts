@@ -90,7 +90,6 @@ for (const viewport of [
         await professor.goto("/staff");
         await expect(professor.getByRole("heading", { name: "Hap kodin e pranisë" })).toBeVisible();
         await expect(professor.getByText("Duke ngarkuar panelin…")).toHaveCount(0);
-        await professor.locator(".calendar-history > summary").click();
         await expect(professor.locator('a[href="/staff/qr?week=3&kind=lecture&group=G1"]')).toBeVisible();
         await expect(professor.locator('a[href="/staff/qr?week=3&kind=lecture&group=G2"]')).toBeVisible();
         await expect(professor.locator('a[href="/staff/qr?week=3&kind=lab&group=G2"]')).toBeVisible();
@@ -108,7 +107,6 @@ for (const viewport of [
         projector = await professor.context().newPage();
         await projector.setViewportSize(viewport);
         await projector.goto("/staff");
-        await projector.locator(".calendar-history > summary").click();
         await projector.locator('a[href="/staff/qr?week=3&kind=lab&group=G1"]').click();
         const response = await challenge;
         expect(response.status()).toBe(201);
@@ -186,7 +184,7 @@ for (const viewport of [
       await test.step("students denied staff pages and read/write APIs", async () => {
         for (const path of ["/staff", `/staff/project/${sessionId}`]) {
           await second.goto(path);
-          await expect(second.getByRole("heading", { name: path==="/staff" ? "Kërkohet hyrja e profesorit" : "Staff access required" })).toBeVisible();
+          await expect(second.getByRole("heading", { name: path==="/staff" ? "Kërkohet hyrja e profesorit" : "Hyrja e profesorit" })).toBeVisible();
           await expect(second.getByRole("img", { name: "QR për check-in" })).toHaveCount(0);
           await noOverflow(second);
         }

@@ -12,6 +12,13 @@ for(const width of [320,514,1280])test(`professor overview prioritizes the next 
  const login=await page.evaluate(async()=>{const r=await fetch('/api/test/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({persona:'professor'})});return r.status;});expect(login).toBe(200);
  const bootstrap=await page.evaluate(async()=>{const r=await fetch('/api/admin/bootstrap',{method:'POST'});return r.status;});expect(bootstrap).toBe(201);
  await page.goto('/staff');await expect(page.getByText('Duke ngarkuar panelin…')).toHaveCount(0);
+ await expect(page.locator('.week-hours')).toHaveCount(15)
+ await expect(page.locator('.hour-slot')).toHaveCount(56)
+ await expect(page.locator('#ora-14 .hour-slot')).toHaveCount(4)
+ await page.locator('.hour-weeks a[href="#ora-14"]').click()
+ await page.locator('#ora-14').evaluate(e=>e.scrollIntoView())
+ await page.screenshot({path:info.outputPath(`hours-${width}.png`)})
+ await page.evaluate(()=>window.scrollTo(0,0))
  const focusNode=page.locator('[data-focus-week]');
  const focus=await focusNode.count() ? await focusNode.getAttribute('data-focus-week') : null;
  if(focus) await expect(page.locator(`[data-current-qr-week="${focus}"]`)).toBeVisible();
@@ -27,7 +34,6 @@ for(const width of [320,514,1280])test(`professor overview prioritizes the next 
  await expect(page.getByRole('link',{name:'Java 7 · Arkiva e materialeve të profesorit'})).toBeVisible();
  await page.locator('.course-history').scrollIntoViewIfNeeded();
  await page.screenshot({path:info.outputPath(`02-professor-history-${width}.png`)});
- await page.locator('.calendar-history > summary').click();
  await expect(page.locator('a[href="/staff/qr?week=3&kind=lab&group=G1"]')).toBeVisible();
  await fits(page,width);
 });

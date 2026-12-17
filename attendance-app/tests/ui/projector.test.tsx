@@ -360,7 +360,7 @@ describe("staff administration", () => {
     render(await ProjectorPage({ params: Promise.resolve({ sessionId: SESSION_ID }) }));
 
     expect(staffGate.requireCurrentStaff).toHaveBeenCalledOnce();
-    expect(screen.getByText("Staff access required")).toBeTruthy();
+    expect(screen.getByText("Hyrja e profesorit")).toBeTruthy();
     expect(screen.queryByText("Check-in")).toBeNull();
   });
 

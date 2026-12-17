@@ -26,7 +26,7 @@ export default async function AttendanceReportPage({ searchParams }: {
   } catch (error) {
     if (!(error instanceof AuthorizationError)) throw error;
     return (
-      <main className="page-shell" id="permbajtja-kryesore">
+      <main className="page-shell student-entry staff-entry" id="permbajtja-kryesore">
         <section className="status-card">
           <p className="eyebrow">Vetëm për profesorin</p>
           <h1>Raporti i vijueshmërisë</h1>

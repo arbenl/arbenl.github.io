@@ -82,6 +82,12 @@ export function SessionAdmin({ sessionId }: SessionAdminProps) {
   }, [load]);
 
   const sessionState = data?.session.state;
+  const loadedId=data?.session.id;
+  useEffect(()=>{
+    if(loadedId && window.location.hash==="#session-admin-title"){
+      document.getElementById("session-admin-title")?.scrollIntoView?.();
+    }
+  },[loadedId]);
   useEffect(() => {
     if (busy || (sessionState !== "draft" && sessionState !== "open")) return;
     let active = true;
@@ -213,9 +219,9 @@ export function SessionAdmin({ sessionId }: SessionAdminProps) {
           {data.session.state === "closed" ? (
             <button disabled={busy} type="button" onClick={() => void transition("draft")}>Përgatit sërish pas testit</button>
           ) : data.session.state === "draft" ? (
-            <button disabled={busy} type="button" onClick={() => void transition("open")}>Hap check-in</button>
+            <button disabled={busy} type="button" onClick={() => void transition("open")}>Hap praninë</button>
           ) : (
-            <button disabled={busy} type="button" onClick={() => void transition("closed")}>Mbyll check-in</button>
+            <button disabled={busy} type="button" onClick={() => void transition("closed")}>Mbyll praninë</button>
           )}
           {data.session.state !== "closed" ? <button className="secondary-action" disabled={busy} type="button" onClick={() => void transition("cancelled")}>Anulo sesionin</button> : <p>Vetëm për orë testimi pa regjistrime. QR-ja e re hapet nga lidhja e orës kur të fillojë regjistrimi.</p>}
         </div>

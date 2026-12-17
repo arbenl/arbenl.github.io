@@ -28,3 +28,6 @@ main.projector-shell{background:#f3f6fa;color:#152d42;gap:24px;padding:clamp(12p
 .projector-shell .projector-list li::marker{color:#006657}
 .projector-shell .presence-link{display:inline-block;font-weight:700;padding:10px 0}
 .projector-shell .projector-qr-placeholder{aspect-ratio:auto;min-height:150px;background:#edf6f4;color:#075649}
+.projector-shell a.all-hours,.staff-entry .status-card a:not(.admin-link){color:#393e99;font-weight:650;display:inline-block;padding:8px 0}
+.staff-entry .status-card a.admin-link{background:#4145a2;color:white;margin:5px 0;padding:12px 16px;border-radius:12px;text-decoration:none}
+body:has(.staff-entry) .app-header{display:none}

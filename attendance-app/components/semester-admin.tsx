@@ -95,6 +95,21 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
     });
   }, []);
 
+  useEffect(() => {
+    function refreshHours(){
+      if(document.visibilityState==="visible") void loadSemesters();
+    }
+    const deadlines=sessions.filter(s=>s.state==="open" && s.checkinEndsAt).map(s=>Date.parse(s.checkinEndsAt!));
+    const timer=deadlines.length ? window.setTimeout(refreshHours,Math.max(1500,Math.min(...deadlines)-Date.now()+500)) : undefined;
+    document.addEventListener("visibilitychange",refreshHours);
+    window.addEventListener("pageshow",refreshHours);
+    return ()=>{
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange",refreshHours);
+      window.removeEventListener("pageshow",refreshHours);
+    };
+  },[sessions]);
+
   async function createSemester(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
@@ -183,27 +198,44 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
   const activeSemesters = semesters.filter(({ status }) => status === "active");
 
   function renderWeek(lecture: typeof lectures[number]) {
-    const historicalShared = lecture.weekNumber >= 3 ? sessions.find(item =>
-      item.semesterTitle === CURRENT_COURSE.title && item.weekNumber === lecture.weekNumber &&
-      item.kind === "lecture" && item.groupName === CURRENT_COURSE.groupName && item.state !== "draft") : undefined;
-    return <article className="semester-row" key={lecture.weekNumber}>
-      <div><strong>Java {lecture.weekNumber} · {lecture.title.split(" · ")[0]}</strong></div>
-      {historicalShared && <a className="admin-link" href={historicalShared.state === "open"
-        ? `/staff/project/${historicalShared.id}` : `/staff?sessionId=${historicalShared.id}#session-admin-title`}>
-        Ligjëratë historike · G1 + G2 · hap regjistrin
-      </a>}
-      {CURRENT_COURSE_SESSIONS.filter(item => item.weekNumber === lecture.weekNumber && !(historicalShared && item.kind === "lecture"))
-        .sort((left,right) => left.startTime.localeCompare(right.startTime)).map(planned => {
-          const existing = sessions.find(item => item.semesterTitle === CURRENT_COURSE.title && item.weekNumber === planned.weekNumber && item.kind === planned.kind && (item.groupName === planned.groupName ||
-            planned.kind === "lecture" && planned.weekNumber <= 2 && planned.groupName === CURRENT_COURSE.groupName && item.groupName === "G1"));
-          const finished = existing?.state === "closed" || existing?.state === "cancelled";
-          const live = existing?.state === "open";
-          const href = finished ? `/staff?sessionId=${existing.id}#session-admin-title` : live ? `/staff/project/${existing.id}` : `/staff/qr?week=${planned.weekNumber}&kind=${planned.kind}${planned.groupName === CURRENT_COURSE.groupName ? "" : `&group=${planned.groupName}`}`;
-          return <a data-priority={live || (!finished && !liveSession && currentSlot===planned) ? "yes" : undefined} title={finished ? "Ora ka përfunduar. Hap regjistrin e kësaj ore." : live ? "Shfaq kodin e orës që është e hapur." : "Hap kodin vetëm kur klasa është gati."} className="admin-link" key={`${planned.kind}-${planned.groupName}`} href={href}>
-            {finished ? "Regjistri " : live ? "Kodi aktiv · " : "Kodi · "}{planned.kind === "lecture" ? `Ligjëratë · ${planned.groupName === CURRENT_COURSE.groupName ? "G1 + G2" : planned.groupName}` : `Ushtrime · ${planned.groupName}`} <span className="qr-time">{planned.startTime}</span>
-            {finished && <span className="session-link-status">{existing.state === "cancelled" ? "E anuluar" : "E mbyllur"}</span>}
-          </a>;
+    const week=lecture.weekNumber;
+    const slots=CURRENT_COURSE_SESSIONS.filter(s=>s.weekNumber===week);
+    const records=sessions.filter(s=>s.semesterTitle===CURRENT_COURSE.title && s.weekNumber===week);
+    const shared=week>=3 ? records.find(s=>s.kind==="lecture" && s.groupName===CURRENT_COURSE.groupName && s.state!=="draft") : undefined;
+    function action(slot:typeof lecture) {
+      const joint=slot.groupName===CURRENT_COURSE.groupName;
+      const existing=records.find(s=>s.kind===slot.kind && (s.groupName===slot.groupName || (joint && s.groupName==="G1")));
+      const session=existing ?? (slot.kind==="lecture" ? shared : undefined);
+      const live=session?.state==="open";
+      const finished=session?.state==="closed" || session?.state==="cancelled";
+      const href=finished ? `/staff?sessionId=${session.id}#session-admin-title` : live ? `/staff/project/${session.id}` :
+        `/staff/qr?week=${week}&kind=${slot.kind}${joint?"":"&group="+slot.groupName}`;
+      const label=slot.kind==="lecture"?"Ligjëratë":"Ushtrime";
+      const historical=!!shared && session===shared;
+      return <div key={slot.kind} className="hour-slot" data-state={session?.state??"draft"}>
+        <div><strong>{label}</strong><time>{historical?"G1 + G2":slot.startTime}</time></div>
+        <a className="hour-action" data-priority={live || (!finished && !liveSession && currentSlot===slot) ? "yes" : undefined}
+          aria-label={`Java ${week} · ${slot.groupName} · ${label} · ${historical?"G1 + G2":slot.startTime} · ${live?"Kodi aktiv":finished?"Regjistri":"Hap kodin"}`} href={href}>
+          {live?"Kodi aktiv":session?.state==="cancelled"?"Anuluar · Regjistri":finished?"E mbyllur · Regjistri":"Hap kodin"}
+        </a>
+        {session && (live || session.state==="closed") && <a className="hour-list" href={`/staff/prania?sessionId=${session.id}`}>Lista e pranisë →</a>}
+      </div>;
+    }
+    return <article className="week-hours" id={`ora-${week}`} key={week} data-current-qr-week={week===focusWeek?week:undefined}>
+      <header><h3>Java {week} · {lecture.title.split(" · ")[0]}</h3>
+        {week===focusWeek?<b>{liveSession?"Ora aktive":moment.status==="today"?"Sot":"Në vijim"}</b>:<a href="#course-qr-title">↑ Javët</a>}
+      </header>
+      <div className="hour-groups">
+        {[CURRENT_COURSE.groupName,"G1","G2"].map(group=>{
+          const groupSlots=slots.filter(s=>s.groupName===group).sort((a,b)=>a.startTime.localeCompare(b.startTime));
+          if(!groupSlots.length)return null;
+          return <section key={group} className="hour-group" data-group={group}>
+            <h4>{group===CURRENT_COURSE.groupName?"G1 + G2 · Bashkë":"Grupi "+group}</h4>
+            {groupSlots.map(action)}
+          </section>;
         })}
+      </div>
+      {shared && <a href={`/staff?sessionId=${shared.id}#session-admin-title`}>Ligjërata e përbashkët · Regjistri G1 + G2</a>}
     </article>;
   }
 
@@ -212,21 +244,15 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
       {loading ? <p role="status">Duke ngarkuar panelin…</p> : null}
       {message ? <p className="admin-message" role="status">{message}</p> : null}
 
-      <section className="admin-section" aria-labelledby="course-qr-title">
+      <section className="admin-section hours-calendar" aria-labelledby="course-qr-title">
         <h2 id="course-qr-title">Hap kodin e pranisë</h2>
-        <p>Hape kodin kur klasa të jetë gati. Regjistrimi zgjat {CHECKIN_WINDOW_SECONDS / 60} minuta.</p>
-        {focusWeek ? <div className="semester-list" data-current-qr-week={focusWeek}>
-          <p>{liveSession ? "Orë e hapur" : moment.status === "today" ? "Ora e sotme" : "Ora e radhës"} · Java {focusWeek}</p>
-          {lectures.filter(item => item.weekNumber === focusWeek).map(renderWeek)}
-        </div> : <p>Orari i semestrit përfundoi. Për orë zëvendësuese përdor administrimin manual.</p>}
-        <details><summary>Si funksionon regjistrimi?</summary>
-          <p>Studentët e të dy grupeve mund ta shkruajnë kodin 4-shifror ose ta skanojnë QR-në. Ata që nuk kanë GitHub përdorin emailin e regjistruar. Pas konfirmimeve mund ta mbyllësh orën nga regjistri. Pas skadimit serveri e mbyll automatikisht regjistrimin.</p>
-        </details>
-        <details className="calendar-history">
-          <summary>Javët e tjera · Kalendari i plotë</summary>
-          <p>Orët e kaluara dhe të ardhshme mbeten këtu. Hap kodin vetëm kur klasa është gati; për orët e mbyllura hapet regjistri.</p>
-          <div className="semester-list">{lectures.filter(item => item.weekNumber !== focusWeek).map(renderWeek)}</div>
-        </details>
+        <p>Zgjidh javën, grupin dhe orën. Kodi 4-shifror vlen {CHECKIN_WINDOW_SECONDS/60} minuta pasi klikon “Hap kodin”.</p>
+        <nav className="hour-weeks" aria-label="Javët e semestrit">
+          {lectures.map(s=><a key={s.weekNumber} href={`#ora-${s.weekNumber}`} aria-label={`Java ${s.weekNumber}`} aria-current={s.weekNumber===focusWeek?"date":undefined}>{s.weekNumber}</a>)}
+        </nav>
+        {lectures.filter(item=>item.weekNumber===focusWeek).map(renderWeek)}
+        <h3>Kalendari i plotë · G1 dhe G2</h3>
+        {lectures.filter(item=>item.weekNumber!==focusWeek).map(renderWeek)}
       </section>
       {selectedSessionId ? <SessionAdmin key={selectedSessionId} sessionId={selectedSessionId} /> : null}
       <details className="admin-manual-tools">

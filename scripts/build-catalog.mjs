@@ -53,7 +53,8 @@ await writeFile(mobile.slice(1)+'index.html',classroomShell('Programimi për Paj
 <a href="https://aab-mobile-attendance.vercel.app/progress?view=vijueshmeria">Vijueshmëria ime →</a>
 <a href="https://aab-mobile-attendance.vercel.app/report">Raporti im javor →</a></section>
 <section class="hub-role staff-links"><h2>Jam profesor</h2>
-<a href="https://aab-mobile-attendance.vercel.app/staff">Paneli dhe kodi →</a>
+<a href="https://aab-mobile-attendance.vercel.app/staff">Hap orën · G1 dhe G2 →</a>
+<a href="https://aab-mobile-attendance.vercel.app/staff/prania">Lista e të pranishmëve →</a>
 <a href="https://aab-mobile-attendance.vercel.app/staff/piket">Raporti i pikëve →</a>
 <a href="/profesor.html#mobile-2026-2027">Materialet për klasë →</a>
 <a href="https://aab-mobile-attendance.vercel.app/staff/report">Regjistri javor →</a></section></div>

@@ -10,18 +10,21 @@ export const metadata={title:"Të pranishmit · AAB",robots:{index:false}};
 const localTime = new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Belgrade",timeStyle:"medium"});
 
 export default async function AttendanceList({searchParams}:{searchParams:Promise<{sessionId?:string}>}){
+  const {sessionId}=await searchParams;
   const viewer=await getCurrentSession();
   try { await requireStaff(viewer); }
   catch(error){
-    if(error instanceof AuthorizationError)redirect("/staff");
+    if(error instanceof AuthorizationError){
+      const dest="/staff/prania"+(sessionId?"?sessionId="+encodeURIComponent(sessionId):"");
+      redirect("/signin?callbackUrl="+encodeURIComponent(dest));
+    }
     throw error;
   }
-  const {sessionId}=await searchParams;
   const sessions=(await attendanceService.listClassSessions(viewer))
     .filter(s=>s.semesterTitle===CURRENT_COURSE.title && ["open","closed"].includes(s.state))
     .sort((a,b)=>(b.checkinEndsAt??"").localeCompare(a.checkinEndsAt??""));
   const selected=sessionId?sessions.find(s=>s.id===sessionId):sessions[0];
-  if(!selected)return <main className="presence"><a href="/staff">← Paneli i profesorit</a><h1>Nuk ka orë të hapur ose të mbyllur për këtë përzgjedhje.</h1></main>;
+  if(!selected)return <main className="presence"><a href="/staff">← Paneli i profesorit</a> · <a href="/staff/prania">Hap listën e fundit</a><h1>Nuk ka orë të hapur ose të mbyllur për këtë përzgjedhje.</h1></main>;
   const {records,session}=await attendanceService.getSessionRecords(viewer,selected.id);
   const present=records.filter(r=>r.status==="present").sort((a,b)=>a.fullName.localeCompare(b.fullName,"sq"));
   return <main className="presence" id="permbajtja-kryesore">

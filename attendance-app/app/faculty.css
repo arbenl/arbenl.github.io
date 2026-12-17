@@ -79,3 +79,45 @@ body:has(.faculty-nav) .app-header{display:none}
  .attendance-report .report-week-picker{display:grid;grid-template-columns:repeat(15,minmax(0,1fr))}
  .attendance-report .report-week-picker a{padding:3px;text-align:center;font-size:13px}
 }
+
+/* Weekly attendance controls */
+.staff-home .hours-calendar{min-width:0}
+.hours-calendar :is(#course-qr-title,.week-hours),#session-admin-title{scroll-margin-top:20px}
+.staff-home .hour-weeks{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:6px;margin:16px 0}
+.staff-home .hours-calendar .hour-weeks a{display:grid;place-items:center;min-height:42px;border:1px solid #d6dfee;border-radius:10px;color:#344273;background:white;text-decoration:none;font-weight:700}
+.staff-home .hours-calendar .hour-weeks a:is(:hover,[aria-current]){color:white;background:#4145a2}
+.staff-home .week-hours{margin:0 0 14px;padding:16px;border-radius:16px;border:1px solid #d8e1ee;background:#f6f8fc}
+.staff-home .week-hours:is([data-current-qr-week],:target){border-color:#969bea;background:#f0f1ff}
+.week-hours>header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.week-hours>header h3{font-size:17px;letter-spacing:-.02em;margin:0}
+.week-hours>header :is(a,b){font-size:14px;color:#4145a2}
+.hour-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.hour-group{background:white;border:1px solid #dde4ef;border-radius:14px;padding:14px}
+.hour-group[data-group="G1+G2"]{grid-column:1/-1}
+.hour-group h4{margin:0 0 6px;color:#4248a2;font-weight:750;font-size:16px}
+.hour-group[data-group="G2"] h4{color:#006658}
+.hour-slot{border-top:1px solid #e4e9f3;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 10px;padding:10px 0}
+.hour-slot>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hour-slot time{font-variant-numeric:tabular-nums;color:#344b64;font-size:15px}
+.staff-home .hours-calendar .hour-action{font-weight:650;font-size:14px;background:#4145a2;color:white;display:grid;place-items:center;min-height:44px;min-width:106px;padding:6px 10px;border-radius:10px;text-decoration:none;text-align:center}
+.staff-home .hour-group[data-group="G2"] .hour-action{background:#006657}
+.staff-home .hours-calendar .hour-slot:is([data-state="closed"],[data-state="cancelled"]) .hour-action{background:#edf1f7;color:#31445a}
+.staff-home .hours-calendar .hour-action:hover{background:#202d52;color:white}
+.staff-home .hours-calendar .hour-list{grid-column:1/-1;display:block;padding:9px 0;font-size:14px;font-weight:650;color:#006657}
+.staff-home .hours-calendar .hour-slot[data-state="open"]{background:#e4f7ef}
+.staff-home .session-admin :is(.private-records,.private-record,.session-actions,.private-record-header){background:white;color:#172d43;border-color:#d7e0ec}
+.staff-home .session-admin :is(input,select){color:#172d43;background:white;border:1px solid #cdd8e7}
+@media(max-width:900px){
+ .staff-home .hour-weeks{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .hour-slot>div{flex-direction:column;align-items:flex-start;gap:3px}
+ .hour-slot .hour-action{max-width:124px}
+}
+@media(max-width:730px){
+ .hour-groups{grid-template-columns:1fr;gap:9px}
+ .staff-home .week-hours{padding:9px}
+ .hour-group{padding:10px}
+ .hour-slot{font-size:14px;gap:4px}
+ .staff-home .hours-calendar .hour-action{font-size:13px;min-width:85px;max-width:105px;padding:5px}
+ .week-hours>header h3{font-size:15px}
+ .staff-home .session-admin .admin-heading{flex-wrap:wrap}
+}

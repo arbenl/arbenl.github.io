@@ -5,6 +5,9 @@ export interface LiveEntry {
 }
 
 export interface LiveSnapshot {
+  weekNumber?: number;
+  kind?: string;
+  groupName?: string;
   sessionId: string;
   state: string;
   serverTime: string;

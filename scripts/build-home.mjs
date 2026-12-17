@@ -53,6 +53,7 @@ const classroom = "https://aab-rideshare-classroom.vercel.app/staff";
 const repo =
   "https://github.com/arbenl/arbenl-mobile-assignments-2026-2027/issues";
 const teacherTools =
+  item("check", "Lista e të pranishmëve", "Zgjidh orën · Printo PDF", app + "staff/prania") +
   item(
     "chart",
     "Raporti i pikëve",
@@ -63,7 +64,7 @@ const teacherTools =
     "check",
     "Regjistri i vijueshmërisë",
     "Pjesëmarrja sipas javës",
-    app + "staff",
+    app + "staff/report",
     "blue",
   ) +
   item(

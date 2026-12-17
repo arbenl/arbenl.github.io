@@ -1373,7 +1373,7 @@ async function getLiveSession(
   await finalizeExpiredClassSessions(db, sessionId);
   const clock = await db.execute(sql`
     select
-      id,
+      id, week_number as "weekNumber", kind, group_name as "groupName",
       state,
       checkin_ends_at as "checkinEndsAt",
       statement_timestamp() as "serverTime"
@@ -1381,6 +1381,7 @@ async function getLiveSession(
   `);
   const classSession = clock[0] as unknown as {
     id: string;
+    weekNumber: number; kind: string; groupName: string;
     state: string;
     checkinEndsAt: Date | null;
     serverTime: Date;
@@ -1416,6 +1417,7 @@ async function getLiveSession(
   return {
     sessionId,
     state: classSession.state,
+    weekNumber:classSession.weekNumber,kind:classSession.kind,groupName:classSession.groupName,
     serverTime: toIso(classSession.serverTime),
     checkinEndsAt: classSession.checkinEndsAt
       ? toIso(classSession.checkinEndsAt)

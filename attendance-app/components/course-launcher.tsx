@@ -18,7 +18,7 @@ export function CourseLauncher({ week, kind, group }: { week: number; kind: "lec
     }).catch((reason) => setError(reason instanceof Error ? reason.message : "Lidhja dështoi."));
   }, [week, kind, group]);
   if (sessionId) return <LiveProjector sessionId={sessionId} />;
-  return <main className="page-shell"><section className="status-card">
+  return <main className="page-shell student-entry staff-entry"><section className="status-card">
     <h1>Java {week} · {kind === "lecture" ? `Ligjëratë${group ? ` · ${group}` : ""}` : `Ushtrime · ${group}`}</h1>
     {error ? <><p role="alert">{error}</p><button onClick={() => window.location.reload()}>Provo përsëri</button></>
       : <p role="status">Duke hapur kodin për këtë orë…</p>}
