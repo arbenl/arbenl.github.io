@@ -1,3 +1,4 @@
+import {readFile} from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import postgres from "postgres";
@@ -357,4 +358,68 @@ test('four digits also work for first registration without GitHub',async({page,b
   await expect(student.getByText('Vijueshmëria u konfirmua')).toBeVisible()
   await fits(student,320)
  }finally{await student.close()}
+})
+
+// Run the full classroom on demand with ATTENDANCE_LOAD_60=1. Each student owns a browser context.
+const classSize=process.env.ATTENDANCE_LOAD_60==='1'?60:5
+test(`${classSize} students submit a weekly code together for both lecture and lab`,async({page,browser})=>{
+ test.setTimeout(120000)
+ const {code,sessionId}=await setup(page)
+ const source=await readFile('../lendet/2026-2027/mobile/java-10/index.html','utf8')
+ const form=source.match(/<form id="prania".*?<\/form>/)?.[0]
+ expect(form).toContain('data-week="10"')
+ const weekly=form!.replace("https://aab-mobile-attendance.vercel.app",process.env.E2E_BASE_URL!)
+ const script=await readFile('../assets/weekly-attendance.js','utf8')
+ const clients:Page[]=[]
+ try {
+  const start=Date.now()
+  for(let n=0;n<classSize;n+=5){
+   clients.push(...await Promise.all(Array.from({length:5},async()=>{
+    const tab=await browser.newPage({viewport:{width:375,height:812}})
+    await tab.route('https://course.test/week10',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:weekly+'<script>'+script+'</script>'}))
+    await tab.goto('https://course.test/week10')
+    return tab
+   })))
+  await Promise.all(clients.slice(n).map(async(c,j)=>{
+   const i=n+j
+   await c.locator('#weekly-pin').fill(code)
+   await c.getByRole('button',{name:'Konfirmo praninë'}).click()
+   await fill(c,'Student','SIM-'+(1000+i),'sim'+i+'@example.test')
+   await c.getByLabel('Grupi i ushtrimeve',{exact:true}).selectOption('G1')
+   expect(c.url()).not.toContain('#')
+  }))
+  }
+  console.log('Prepared forms',clients.length,Date.now()-start)
+  async function batch(pin:string,id:string,kind:string){
+   if(kind==='lecture')await Promise.all(clients.map(async c=>{
+    await c.goto('https://course.test/week10')
+    await c.locator('#weekly-pin').fill(pin)
+   }))
+   const started=Date.now()
+   const results=await Promise.all(clients.map(async c=>{
+    const pending=c.waitForResponse(r=>r.url().endsWith('/api/check-in'))
+    if(kind==='lab')await c.getByRole('button',{name:'Regjistrohu dhe konfirmo vijueshmërinë'}).click()
+    else await c.getByRole('button',{name:'Konfirmo praninë'}).click()
+    const r=await pending
+    await expect(c.getByText('Vijueshmëria u konfirmua')).toBeVisible({timeout:30000})
+    return {status:r.status(),body:await r.json(),ms:Date.now()-started}
+   }))
+   const times=results.map(r=>r.ms).sort((a,b)=>a-b)
+   console.log(kind,'accepted',results.filter(r=>r.status===200).length,'p95',times[Math.ceil(classSize*.95)-1],'max',times.at(-1))
+   expect(results.filter(r=>r.status!==200).map(r=>r.status)).toEqual([])
+   expect(results.every(r=>r.body.duplicate===false)).toBe(true)
+   const [row]=await sql`select count(*)::int as n,count(distinct roster_id)::int as people from attendance_records where session_id=${id}`
+   expect(row).toMatchObject({n:classSize,people:classSize})
+   const wrong=await api(clients[0],'/api/check-in','POST',{week:9,token:pin})
+   expect(wrong.status).toBe(409)
+   const repeat=await api(clients[0],'/api/check-in','POST',{week:10,token:pin})
+   expect(repeat.body.duplicate).toBe(true)
+  }
+  await batch(code,sessionId,'lab')
+  const lecture=await api(page,'/api/course/launch','POST',{week:10,kind:'lecture',group:'G1'})
+  const id=lecture.body.sessionId
+  const issued=await api(page,'/api/class-sessions/'+id+'/challenge','POST')
+  await batch(issued.body.code,id,'lecture')
+  expect(await sql`select id from attendance_records`).toHaveLength(2*classSize)
+ }finally{await Promise.all(clients.map(c=>c.context().close()))}
 })

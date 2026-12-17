@@ -142,12 +142,12 @@ export function createAuthOptions(
       {
         ...CredentialsProvider({
         id: "classroom", name: "Classroom registration",
-        credentials: { token: {}, email: {}, firstName: {}, lastName: {}, studentId: {}, groupName: {} },
+        credentials: { token: {}, week: {}, email: {}, firstName: {}, lastName: {}, studentId: {}, groupName: {} },
         async authorize(credentials, request) {
           if (!credentials) return null;
           try {
             const register = dependencies.registerClassroomStudent ?? (await import("../attendance/classroom-registration")).registerClassroomStudent;
-            const result = await register({ token: credentials.token, email: credentials.email, firstName: credentials.firstName, lastName: credentials.lastName, studentId: credentials.studentId, groupName: credentials.groupName }, request.headers?.["x-forwarded-for"]?.split(",")[0]?.trim() || "unknown");
+            const result = await register({ token: credentials.token, ...(credentials.week ? {week:credentials.week} : {}), email: credentials.email, firstName: credentials.firstName, lastName: credentials.lastName, studentId: credentials.studentId, groupName: credentials.groupName }, request.headers?.["x-forwarded-for"]?.split(",")[0]?.trim() || "unknown");
             return { id: result.id, name: result.name, email: result.email, userId: result.id, authMethod: "classroom", rosterId: result.rosterId, semesterId: result.semesterId };
           } catch (error) {
             const code = error instanceof Error && "code" in error && typeof error.code === "string" && ["invalid_registration", "invalid_qr", "similar_index","profile_conflict", "staff_forbidden", "rate_limited", "classroom_unavailable"].includes(error.code) ? error.code : "registration_failed";

@@ -8,6 +8,7 @@ import {
 import { getCurrentSession } from "@/lib/auth/session";
 
 const checkInSchema = z.object({
+  week: z.number().int().min(1).max(15).optional(),
   token: z.string().regex(/^(?:[0-9a-f]{64}|[0-9]{4})$/u),
 });
 

@@ -133,3 +133,12 @@ body[data-learning=slides][data-week="14"] footer #next{background:#c7f58f;color
 @media screen{
 body[data-learning=reader].lab-guide8 main .portrait8 aside :is(strong,p){color:#164354}
 }
+body[data-learning] form.weekly-attendance{display:flex;align-items:center;flex-wrap:wrap;justify-content:center;gap:10px 14px;box-sizing:border-box;width:min(94%,920px);margin:12px auto;padding:14px;border:1px solid #a8d6c9;border-radius:16px;background:#e3f6ef;color:#113d37;font:600 16px/1.4 CourseGeist,Arial,sans-serif}
+.weekly-attendance label{display:grid;gap:2px;text-align:left}
+.weekly-attendance small{font-size:14px;font-weight:500;color:#29554b}
+body[data-learning] .weekly-attendance input,body[data-learning] .weekly-attendance button{box-sizing:border-box;min-height:48px;width:auto;border-radius:10px;margin:0;padding:8px 14px;line-height:1.2}
+body[data-learning] .weekly-attendance input{font:700 22px monospace;letter-spacing:.2em;text-indent:.2em;border:1px solid #398777;background:white;color:#102e42;width:7rem;text-align:center}
+body[data-learning] .weekly-attendance button{background:#006657;color:white;font:650 16px CourseGeist,Arial,sans-serif;cursor:pointer;border:0}
+@media(max-width:660px){body[data-learning] form.weekly-attendance{gap:8px;padding:10px}.weekly-attendance label{width:100%;text-align:center}body[data-learning] .weekly-attendance button{flex:1;padding:8px}}
+body[data-learning] .weekly-attendance small{text-transform:none;letter-spacing:normal;line-height:1.4}
+body[data-learning] .study-nav:has(+ .weekly-attendance) a:last-child{grid-column:auto;background:transparent}

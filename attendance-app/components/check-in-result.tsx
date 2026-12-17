@@ -21,6 +21,7 @@ function safeStorageWrite(value:unknown){try{window.sessionStorage.setItem(STORA
 
 
 interface HeldToken {
+  week?: number;
   token: string;
   capturedAt: number;
 }
@@ -64,7 +65,7 @@ function readStoredToken(now: number): HeldToken | null {
       candidate.capturedAt <= now &&
       now - candidate.capturedAt <= (candidate.token?.length === 4 ? 120_000 : TOKEN_LIFETIME_MS)
     ) {
-      return { token: candidate.token!, capturedAt: candidate.capturedAt };
+      return { week: candidate.week, token: candidate.token!, capturedAt: candidate.capturedAt };
     }
   } catch {
     // Invalid same-tab handoff values are discarded.
@@ -77,19 +78,25 @@ export function CheckInResult() {
   const initialized = useRef(false);
   const submittedAttempt = useRef(0);
   const [attempt, setAttempt] = useState(0);
+  const [week,setWeek]=useState<number>();
   const [pin, setPin] = useState("");
   const [view, setView] = useState<ViewState>({ phase: "capturing" });
 
   useLayoutEffect(() => {
     function capture(initial = false) {
-      const fragmentToken = new URLSearchParams(window.location.hash.slice(1)).get("token");
-      if (!initial && !validToken(fragmentToken)) return;
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const fragmentToken = params.get("token");
+      const code=params.get("pin") ?? "";
+      const selected=Number(params.get("week"));
+      const weekly=Number.isInteger(selected) && selected>=1 && selected<=15;
+      if (!initial && !validToken(fragmentToken) && !weekly) return;
       const now = Date.now();
       const storedToken = readStoredToken(now);
       window.history.replaceState(null, "", window.location.pathname);
       heldToken.current = validToken(fragmentToken)
         ? { token: fragmentToken, capturedAt: now }
-        : storedToken;
+        : weekly ? (PIN_PATTERN.test(code) ? {token:code,week:selected,capturedAt:now} : null) : storedToken;
+      setWeek(heldToken.current?.week ?? (weekly ? selected : undefined));
       if (!heldToken.current) {
         setView({ phase: "missing" });
         return;
@@ -122,7 +129,7 @@ export function CheckInResult() {
     void fetch("/api/check-in", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ token: currentToken }),
+      body: JSON.stringify({ token: currentToken, week: capturedToken.week }),
     })
       .then(async (response) => {
         const body = (await response.json()) as ApiError | CheckInSuccess;
@@ -152,7 +159,7 @@ export function CheckInResult() {
         }
         setView({
           phase: "error",
-          message: retryable ? "Shërbimi është i ngarkuar. Prit pak dhe provo sërish me të njëjtin kod." : currentToken.length===4 && error.error?.code==="invalid_challenge" ? "Kodi është i gabuar ose ka skaduar. Kontrollo kodin në projektor." : checkInMessages[error.error?.code ?? ""] ?? error.error?.message ?? "Check-in-i dështoi.",
+          message: retryable ? "Shërbimi është i ngarkuar. Prit pak dhe provo sërish me të njëjtin kod." : currentToken.length===4 && error.error?.code==="invalid_challenge" ? "Kodi është i gabuar ose ka skaduar. Kontrollo javën dhe kodin në projektor." : checkInMessages[error.error?.code ?? ""] ?? error.error?.message ?? "Check-in-i dështoi.",
           retryable,
         });
       })
@@ -202,9 +209,10 @@ export function CheckInResult() {
     return <form className="student-stack pin-entry" onSubmit={event=>{
       event.preventDefault();
       if (!PIN_PATTERN.test(pin)) return;
-      heldToken.current={token:pin,capturedAt:Date.now()};
+      heldToken.current={week,token:pin,capturedAt:Date.now()};
       setAttempt(n=>n+1);
     }}>
+      {week && <strong>Java {week} · Ligjëratë ose ushtrime</strong>}
       <label htmlFor="attendance-pin">Kodi 4-shifror i profesorit</label>
       <input id="attendance-pin" className="student-control" type="text" inputMode="numeric" autoComplete="off"
         pattern="[0-9]{4}" required maxLength={4} placeholder="0000" value={pin}
@@ -218,7 +226,7 @@ export function CheckInResult() {
     return (
       <div className="student-stack">
         {changeCode}
-        <ClassroomLogin token={view.token} onAuthenticated={() => setAttempt((current) => current + 1)} />
+        <ClassroomLogin week={week} token={view.token} onAuthenticated={() => setAttempt((current) => current + 1)} />
         <p>Nëse përdor tashmë GitHub për vijueshmërinë, mund të hysh me të njëjtën llogari.</p>
         <button className="student-control primary-action" onClick={beginLogin} type="button">
           Hyr me GitHub

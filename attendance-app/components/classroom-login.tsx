@@ -15,11 +15,12 @@ const registrationErrors: Record<string, string> = {
 };
 
 interface ClassroomLoginProps {
+  week?: number;
   token: string;
   onAuthenticated: () => void;
 }
 
-export function ClassroomLogin({ token, onAuthenticated }: ClassroomLoginProps) {
+export function ClassroomLogin({ token, week, onAuthenticated }: ClassroomLoginProps) {
   const [readiness, setReadiness] = useState<"loading" | "ready" | "unavailable">("loading");
   const [readinessAttempt,setReadinessAttempt]=useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -48,6 +49,7 @@ export function ClassroomLogin({ token, onAuthenticated }: ClassroomLoginProps) 
       const result = await signIn("classroom", {
         redirect: false,
         token,
+        ...(week ? {week:String(week)} : {}),
         email: String(data.get("email") ?? "").trim(),
         firstName: String(data.get("firstName") ?? "").trim(),
         lastName: String(data.get("lastName") ?? "").trim(),

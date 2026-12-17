@@ -1117,7 +1117,7 @@ async function createChallenge(
 
 async function checkIn(
   session: Session | null,
-  input: { token: string },
+  input: { token: string; week?: number },
   ipAddress: string,
 ) {
   const tokenHash = hashChallengeToken(input.token);
@@ -1128,9 +1128,10 @@ async function checkIn(
 
   await requireActor(db, session);
   const initial = await db.execute(sql`
-    select session_id as "sessionId"
-    from qr_challenges
-    where token_hash = ${tokenHash}
+    select q.session_id as "sessionId"
+    from qr_challenges q join class_sessions cs on cs.id=q.session_id
+    where q.token_hash = ${tokenHash}
+    ${input.week ? sql`and cs.week_number = ${input.week}` : sql``}
   `);
   const initialChallenge = initial[0] as unknown as {
     sessionId: string;

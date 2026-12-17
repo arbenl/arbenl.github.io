@@ -201,3 +201,15 @@ test('students can reach all three private views from home, the course and every
   if(file!=='index.html')assert.equal(html.match(/class="study-nav"/g)?.length,1,file);
  }
 });
+
+test('each week has one attendance form bound to its own week, with a private code field',async()=>{
+ for(let week=1;week<=15;week++){
+  const html=await read('lendet/2026-2027/mobile/java-'+String(week).padStart(2,'0')+'/index.html');
+  const forms=html.match(/<form id="prania".*?<\/form>/g);
+  assert.equal(forms?.length,1);
+  assert.ok(forms[0].includes('data-week="'+week+'"'));
+  assert.ok(forms[0].includes('check-in#week='+week+'"'));
+  assert.ok(!forms[0].includes(' name='));
+  assert.ok(html.includes('/assets/weekly-attendance.js?v='));
+ }
+});

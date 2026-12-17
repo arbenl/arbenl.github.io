@@ -10,6 +10,7 @@ type Database = (typeof import("../db/client"))["db"];
 type Executor = Pick<Database, "execute">;
 const database = async () => (await import("../db/client")).db;
 const registrationSchema = z.object({
+  week: z.coerce.number().int().min(1).max(15).optional(),
   token: z.union([z.string().min(16).max(256), z.string().regex(/^[0-9]{4}$/)]),
   email: z.string().trim().toLowerCase().email().max(254),
   firstName: z.string().trim().min(1).max(100),
@@ -110,7 +111,7 @@ export async function registerClassroomStudent(input: unknown, ip: string): Prom
       const current = await tx.execute(sql`
         select cs.id as "sessionId",cs.semester_id as "semesterId"
         from qr_challenges q join class_sessions cs on cs.id=q.session_id join semesters s on s.id=cs.semester_id
-        where q.token_hash=${hash} and cs.id=${sessionId} and cs.state='open' and s.status='active'
+        where q.token_hash=${hash} and cs.id=${sessionId} ${data.week ? sql`and cs.week_number=${data.week}` : sql``} and cs.state='open' and s.status='active'
           and q.expires_at > statement_timestamp() and cs.checkin_ends_at > statement_timestamp()
       `);
       const challenge = current[0] as unknown as Challenge | undefined;
@@ -142,7 +143,7 @@ export async function registerClassroomStudent(input: unknown, ip: string): Prom
         entry = {id:created[0].id as string,fullName:name,email:data.email,userId};
       }
       // Locks/creation may have waited: check the real server clock again before issuing identity.
-      const valid = await tx.execute(sql`select q.id from qr_challenges q join class_sessions cs on cs.id=q.session_id join semesters s on s.id=cs.semester_id where q.token_hash=${hash} and cs.id=${sessionId} and cs.state='open' and s.status='active' and q.expires_at>clock_timestamp() and cs.checkin_ends_at>clock_timestamp()`);
+      const valid = await tx.execute(sql`select q.id from qr_challenges q join class_sessions cs on cs.id=q.session_id join semesters s on s.id=cs.semester_id where q.token_hash=${hash} and cs.id=${sessionId} ${data.week ? sql`and cs.week_number=${data.week}` : sql``} and cs.state='open' and s.status='active' and q.expires_at>clock_timestamp() and cs.checkin_ends_at>clock_timestamp()`);
       if (!valid.length) throw new ClassroomRegistrationError(409, "invalid_qr");
       await tx.execute(sql`insert into classroom_registrations(user_id,roster_id,session_id) values (${userId},${entry.id},${sessionId}) on conflict(roster_id,session_id) do nothing`);
       return {id:userId,name:entry.fullName,email:data.email,authMethod:"classroom" as const,semesterId:challenge.semesterId,rosterId:entry.id};
