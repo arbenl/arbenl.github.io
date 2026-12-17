@@ -20,7 +20,7 @@ export default async function StaffPage({ searchParams }: {
           <h1 id="staff-access-title">Kërkohet hyrja e profesorit</h1>
           <p>Programimi për Pajisje Mobile · Semestri dimëror 2026/2027.</p>
           <p>Hyr me llogarinë GitHub të autorizuar për stafin.</p>
-          <Link className="admin-link" href="/api/auth/signin?callbackUrl=/staff">Hyr me GitHub</Link>
+          <Link className="admin-link" href="/api/auth/signin?callbackUrl=%2Fstaff%23course-qr-title">Hyr me GitHub</Link>
         </section>
       </main>
     );

@@ -12,7 +12,7 @@ import {
 } from "../../../../lib/attendance/submissions";
 import { progressCards } from "../../../../lib/attendance/progress";
 export const dynamic = "force-dynamic";
-export async function GET() {
+export async function GET(request?: Request) {
   const session = await getCurrentSession();
   try {
     await requireStaff(session);
@@ -29,7 +29,7 @@ export async function GET() {
       },
     );
   }
-  const report = await attendanceService.getCourseActivityReport(session);
+
   const { db } = await import("../../../../lib/db/client");
   const [semester] = await db.execute(
     sql`select id from semesters where title=${CURRENT_COURSE.title} and status='active'`,
@@ -45,6 +45,18 @@ export async function GET() {
       sql`select a.roster_id,a.week_number,a.score from colloquium_attempts a join colloquium_rooms c on c.id=a.room_id where a.semester_id=${semester.id} and c.deadline<=clock_timestamp() and a.score is not null`,
     ),
   ]);
+  // Keep roster checks available independently of the full grades report.
+  if (request && new URL(request.url).searchParams.get("view") === "roster") {
+    return Response.json(
+      { generatedAt: new Date().toISOString(), course: CURRENT_COURSE.title,
+        semesterId: semester.id, profiles, attendance, tests },
+      { headers: {
+        "Cache-Control": "private, no-store", Vary: "Cookie",
+        "Content-Disposition": 'attachment; filename="mobile-roster-review.json"',
+      } },
+    );
+  }
+  const report = await attendanceService.getCourseActivityReport(session);
   let submissions: Awaited<ReturnType<typeof loadSubmissions>> | null;
   try {
     submissions = await loadSubmissions();
