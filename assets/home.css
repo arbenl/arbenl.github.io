@@ -615,3 +615,5 @@ a.pin-home:hover{background:#004e43}
 .pin-home svg{width:20px;height:20px}
 .pin-home small{font-weight:500;font-size:14px;color:white}
 @media(max-width:440px){.pin-home small{width:100%;text-align:center}}
+
+.staff-hours-link{display:flex;align-items:center;justify-content:center;min-height:44px;color:#00584c;font-weight:650;text-decoration:underline;text-underline-offset:3px}
