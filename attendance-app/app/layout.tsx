@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import "./globals.css";
 import "./faculty.css";
+import "./student-entry.css";
 
 export const metadata: Metadata = {
   title: "Mobile 2026/2027 · Vijueshmëria · AAB",

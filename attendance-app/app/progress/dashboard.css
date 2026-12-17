@@ -904,3 +904,14 @@ body:has(.a2) .app-header {
 .a2 .identity-card button {
   white-space: normal;
 }
+.a2 .summary-strip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.a2 .summary-strip button{display:flex;justify-content:space-between;align-items:center;gap:6px;flex:1 1 150px;min-height:48px;padding:9px 15px;background:#e2f4ef;border-radius:12px;color:#07594f}
+.a2 .summary-strip button:nth-child(2){background:#fff0d5;color:#7a4700}
+.a2 .summary-strip button:last-child{background:#e9eefc;color:#334f92}
+.a2 .summary-strip b{font-size:18px}
+.a2 .remaining{display:grid;gap:12px;justify-items:start}
+.a2 .remaining p{line-height:1.5;color:#465c70;margin:0}
+@media(max-width:580px){
+ .a2 .summary-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .a2 .summary-strip button{padding:9px 2px;flex-direction:column-reverse;gap:3px;font-size:12px}
+}

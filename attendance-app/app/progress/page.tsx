@@ -1,3 +1,4 @@
+import { viewIndex, viewNames, viewPath } from "../../lib/attendance/student-views";
 import { FacultyNav } from "../../components/faculty-nav";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -21,9 +22,11 @@ export const metadata={title:"Karta ime · Mobile 2026/2027 · AAB",robots:{inde
 export const dynamic = "force-dynamic";
 export default async function ProgressPage({
   searchParams,
-}: { searchParams?: Promise<{ github?: string; callbackUrl?: string }> } = {}) {
+}: { searchParams?: Promise<{ github?: string; view?: string; callbackUrl?: string }> } = {}) {
   const params = await searchParams;
   if (params?.callbackUrl) redirect(`/signin?callbackUrl=${encodeURIComponent(params.callbackUrl)}`);
+  const selected = viewIndex(params?.view);
+  const destination = viewPath(selected);
   const githubStatus = params?.github;
   const session = await getCurrentSession();
   let report;
@@ -37,10 +40,11 @@ export default async function ProgressPage({
       throw error;
     const needsActivation=error.status===403 && !!session?.user?.githubLogin;
     return (
-      <main className="page-shell" id="permbajtja-kryesore">
+      <main className="page-shell student-entry" id="permbajtja-kryesore">
         <section className="status-card">
           <p className="eyebrow">Mobile 2026/2027</p>
           <h1>Karta e studentit</h1>
+          {selected > 0 && <p className="entry-target">Pas hyrjes hapet seksioni “{viewNames[selected]}”.</p>}
           <p>
             {needsActivation ? "GitHub-i u njoh, por nuk u gjet një profil i lidhur me këtë llogari." : "Hyr me llogarinë tënde GitHub për të hapur kartën nga çdo telefon ose shfletues."}
           </p>
@@ -49,8 +53,8 @@ export default async function ProgressPage({
             <p>Nëse ke profil me QR dhe email, mos krijo profil të ri. Skano QR-në aktive të profesorit dhe zgjidh “Hyr me QR dhe emailin e regjistruar”. Përdor indeksin dhe emailin e profilit ekzistues.</p>
             <p>Vetëm për regjistrimin e parë</p>
             <Link className="admin-link" href="/student/activate">Aktivizo profilin tim</Link>
-          </div> : <SignIn callbackUrl="/progress" />}
-          {session?.user && <SwitchAccount />}
+          </div> : <SignIn callbackUrl={destination} />}
+          {session?.user && <SwitchAccount callbackUrl={destination} />}
           <p><Link href="/staff">Jam profesor · Hap panelin →</Link></p>
           <p>
             Studentët e regjistruar shohin kartën e tyre. Regjistri i plotë hapet vetëm nga profesori.
@@ -72,14 +76,14 @@ export default async function ProgressPage({
   }
   if(!report.viewerIsStaff){
     const viewer=report.students.find(student=>student.rosterId===report.viewerRosterId)
-    if(!viewer||report.students.length!==1)return <main className="page-shell" id="permbajtja-kryesore"><h1>Profili nuk u gjet</h1><SwitchAccount/></main>
+    if(!viewer||report.students.length!==1)return <main className="page-shell student-entry" id="permbajtja-kryesore"><h1>Profili nuk u gjet</h1><SwitchAccount/></main>
     const [work,results,manual]=await Promise.all([
       viewer.githubId&&!viewer.ambiguous?loadStudentWork([viewer]).catch(()=>null):null,
       progressResults(session).catch(()=>null),
       readOwnMarks(report).catch(()=>null)
     ])
     const [card]=progressCards(report,work?.submissions??null,results)
-    return <StudentDashboard data={studentDashboard(card,viewer,work?.verified??null,manual)} status={githubStatus}/>
+    return <StudentDashboard initialTab={selected} data={studentDashboard(card,viewer,work?.verified??null,manual)} status={githubStatus}/>
   }
   const [submissions, tests] = await Promise.allSettled([
     loadSubmissions(report.students),

@@ -81,6 +81,8 @@ export function studentDashboard(
     work,
     attendance,
     focus,
+    upcoming: schedule.weeks.filter(w => !work.some(item => item.week === w.week))
+      .map(w => ({week:w.week, date:w.date, title:w.title, url:w.weekUrl})),
     active: card.attendance
       .filter(
         (s) =>

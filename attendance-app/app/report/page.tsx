@@ -22,7 +22,7 @@ export default async function CourseReportPage({ searchParams }: {
     report = await attendanceService.getCourseActivityReport(session);
   } catch (error) {
     if (!(error instanceof AttendanceServiceError) || ![401, 403].includes(error.status)) throw error;
-    return <main className="page-shell" id="permbajtja-kryesore"><section className="status-card">
+    return <main className="page-shell student-entry" id="permbajtja-kryesore"><section className="status-card">
       <h1>Raporti javor</h1>
       <p>Raporti hapet nga studentët e regjistruar në lëndë dhe profesori. Për hyrjen e parë pa GitHub, skano QR-në aktive të profesorit gjatë orës dhe regjistrohu me emailin e fakultetit ose privat. Nëse përdor tashmë GitHub, mund të hysh me të njëjtën llogari.</p>
       <Link className="admin-link" href="/api/auth/signin?callbackUrl=/report">Hyr me GitHub</Link>{" "}
@@ -41,12 +41,12 @@ export default async function CourseReportPage({ searchParams }: {
   const unmatched = report.viewerIsStaff ? weeklySubmissions.filter(s => !rosterAccounts.has(s.githubId)).sort((a, b) => a.login.localeCompare(b.login)) : [];
   const participants = report.students.filter(student => sessions.some(s => present.has(`${student.rosterId}:${s.id}`))).length;
   const reportTime = new Date();
-  return <main className="admin-shell attendance-report" id="permbajtja-kryesore">
+  return <main className="admin-shell attendance-report student-entry" id="permbajtja-kryesore">
     <header className="admin-page-header">
       <p className="eyebrow">Programimi Mobile · 2026/2027 · Për studentët dhe profesorin</p>
       <h1>Pjesëmarrja dhe detyrat sipas javëve</h1><p><Link className="admin-link" href="/progress">{report.viewerIsStaff ? "Kërko studentin" : "Karta ime"} →</Link></p>
       <p>{report.viewerIsStaff ? "Emrat renditen sipas alfabetit shqip." : "Këtu sheh vetëm të dhënat e tua."} Pjesëmarrja merret nga regjistri QR; dorëzimet nga formularët në GitHub, duke përfshirë edhe ato të mbyllura.</p>
-      <p><Link href="https://arbenl.github.io/lendet/2026-2027/mobile/">← Faqja e lëndës</Link> · <Link href="/student">Vijueshmëria ime</Link></p>
+      <p><Link href="https://arbenl.github.io/lendet/2026-2027/mobile/">← Faqja e lëndës</Link> · {report.viewerIsStaff ? <Link href="/staff/report">Vijueshmëria e klasës</Link> : <Link href="/progress?view=vijueshmeria">Vijueshmëria ime</Link>}</p>
     </header>
     <nav className="report-week-picker" aria-label="Zgjidh javën e raportit">
       {Array.from({ length: CURRENT_COURSE.weekCount }, (_, i) => i + 1).map(w => <Link key={w} href={`/report?week=${w}`} aria-current={w === week ? "page" : undefined}>Java {w}</Link>)}

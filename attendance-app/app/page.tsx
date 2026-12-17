@@ -3,7 +3,7 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   await redirectProfessor();
   return (
-    <main className="page-shell" id="permbajtja-kryesore">
+    <main className="page-shell student-entry" id="permbajtja-kryesore">
       <section className="status-card" aria-labelledby="page-title">
         <p className="eyebrow">AAB · Vijueshmëria live</p>
         <h1 id="page-title">Çdo orë, një evidencë e qartë.</h1>

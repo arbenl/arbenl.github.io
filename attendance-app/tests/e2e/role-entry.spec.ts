@@ -153,3 +153,30 @@ test('faculty shortcuts, group filtering, editing and mobile marks',async({page}
   await page.screenshot({path:info.outputPath('presence'+width+'.png')})
  }
 })
+
+test('direct student links preserve the chosen section across refresh and history',async({page},info)=>{
+ await page.goto('/progress?view=vijueshmeria')
+ await expect(page.locator('.entry-target')).toContainText('Vijueshmëria ime')
+ await page.screenshot({path:info.outputPath('entry.png')})
+ await setup(page)
+ await login(page,'studentOne')
+ for(const width of [390,1366,320]){
+  await page.setViewportSize({width,height:860})
+  for(const [key,title] of [['piket','Pikët'],['detyrat','Detyrat'],['vijueshmeria','Vijueshmëria']]){
+   await page.goto('/progress?view='+key)
+   await expect(page.locator('.tab [aria-current]')).toHaveText(title)
+   await expect(page.getByRole('heading',{name:title,exact:true,level:1})).toBeVisible()
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+   await page.screenshot({path:info.outputPath(key+width+'.png')})
+  }
+  await page.locator('.tab').getByText('Karta ime').click()
+  await page.locator('.summary-strip').getByText(/Pa dorëzuar/).click()
+  await expect(page.locator('.filters [aria-pressed=true]')).toHaveText('Pa dorëzuar')
+  await expect(page).toHaveURL(/view=detyrat/)
+  await page.goBack()
+  await expect(page.locator('.summary-strip')).toBeVisible()
+  await page.goForward()
+  await page.reload()
+  await expect(page.locator('.tab [aria-current]')).toHaveText('Detyrat')
+ }
+})

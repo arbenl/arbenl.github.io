@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { viewIndex, viewPath } from "../lib/attendance/student-views";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import { Icon } from "./dashboard-icon";
 import { RideScene } from "./ride-scene";
@@ -39,12 +40,14 @@ function Tile({ icon, tone = "" }: { icon: string; tone?: string }) {
 }
 export default function StudentDashboard({
   data: d,
+  initialTab = 0,
   status,
 }: {
   data: Dashboard;
+  initialTab?: number;
   status?: string;
 }) {
-  const [tab, setTab] = useState(0),
+  const [tab, setTab] = useState(initialTab),
     [filter, setFilter] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const [modal, setModal] = useState<{ title: string; content: ReactNode }>();
@@ -52,15 +55,28 @@ export default function StudentDashboard({
     setModal({ title, content });
     dialog.current?.showModal();
   }
-  function go(index: number) {
+  useEffect(() => {
+    function restore() {
+      dialog.current?.close();
+      setTab(viewIndex(new URLSearchParams(window.location.search).get("view")));
+      setFilter(0);
+    }
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, []);
+  function go(index: number, nextFilter = 0) {
+    if (tab !== index) window.history.pushState(null, "", viewPath(index));
     dialog.current?.close();
     setTab(index);
-    setFilter(0);
+    setFilter(nextFilter);
     window.scrollTo(0, 0);
   }
   const a = d.attendance;
   const count = d.work.filter((w) => w.submission).length;
   const ready = d.access === "available";
+  const missing = d.work.filter(w => w.known && !w.submission);
+  const review = d.work.filter(w => w.graded && w.submission && w.credited === false);
+  const pending = labels.filter((_, j) => j > 0 && d.marks[j] === null);
   const ratio = a.held ? Math.round((100 * a.present) / a.held) : null;
   const notice =
     d.access === "unlinked"
@@ -245,11 +261,12 @@ export default function StudentDashboard({
   );
   function row(w: Dashboard["work"][number]) {
     const url = course + "java-" + String(w.week).padStart(2, "0") + "/";
+    const needsReview = w.graded && w.submission && w.credited === false;
     const text = !w.graded
       ? "Pa pikë"
       : w.credited
         ? "3 pikë"
-        : "Deri në 3 pikë";
+        : needsReview ? "0 / 3 pikë" : "Deri në 3 pikë";
     return (
       <button
         key={w.week}
@@ -292,9 +309,9 @@ export default function StudentDashboard({
           </b>
           <small>{w.title}</small>
         </span>
-        <span className={"chip " + (w.submission ? "" : "warn")}>
+        <span className={"chip " + (w.submission && !needsReview ? "" : "warn")}>
           {w.submission
-            ? "Dorëzuar"
+            ? needsReview ? "Për kontroll" : "Dorëzuar"
             : w.known
               ? "Pa dorëzuar"
               : "Pa verifikuar"}
@@ -304,7 +321,7 @@ export default function StudentDashboard({
   }
   const recent = d.work.filter((w) => w.submission).slice(0, 3);
   const filtered = d.work.filter(
-    (w) => [true, w.known && !w.submission, w.graded, !w.graded][filter],
+    (w) => [true, missing.includes(w), !!w.submission, review.includes(w), w.graded, !w.graded][filter],
   );
   const nav = (j: number) => (
     <button className="link" onClick={() => go(j)}>
@@ -436,10 +453,23 @@ export default function StudentDashboard({
             )}
           </div>
         )}
+        {tab === 0 && (
+          <section className="summary-strip" aria-label="Ecuria e semestrit">
+            <button onClick={() => go(2, 2)}>Të dorëzuara <b>{ready ? count : "—"}</b></button>
+            <button onClick={() => go(2, 1)}>Pa dorëzuar <b>{ready ? missing.length : "—"}</b></button>
+            <button onClick={() => go(2, 3)}>Për kontroll <b>{d.creditedWeeks === null || !ready ? "—" : review.length}</b></button>
+          </section>
+        )}
         {tab < 2 && (
           <div className={"grid " + (tab ? "section" : "")}>
             {scores}
             <div className="stack">
+              {tab===1 && <section className="card remaining">
+                <h2>Çfarë mbetet?</h2>
+                <p>{pending.length ? "Pa rezultat të regjistruar · " + pending.join(", ") : "Vlerësimet e kolokviumeve, vijueshmërisë dhe prezantimit janë regjistruar."}</p>
+                {ready && <button className="link" onClick={()=>go(2,1)}>Pa dorëzuar · {missing.length} javë →</button>}
+                {review.length>0 && <button className="link" onClick={()=>go(2,3)}>Për kontroll · {review.length} dorëzime →</button>}
+              </section>}
               {feature}
               <section className="card rows">
                 <div className="flex">
@@ -460,8 +490,9 @@ export default function StudentDashboard({
         {tab === 2 && (
           <section className="card section list">
             <h2>Detyrat sipas javëve</h2>
+            {ready && <p className="note">{count} të dorëzuara · {missing.length} pa dorëzuar. {d.creditedWeeks !== null && <>{d.creditedWeeks.length}/10 javë me pikë · {number(d.marks[0])}/30 pikë. {review.length>0 && "Hap dorëzimet për kontroll që të shohësh pse nuk janë llogaritur."}</>}</p>}
             <div className="filters">
-              {["Të gjitha", "Pa dorëzuar", "Me pikë", "Pa pikë"].map(
+              {["Të gjitha", "Pa dorëzuar", "Të dorëzuara", "Për kontroll", "Me vlerësim", "Pa pikë"].map(
                 (f, k) => (
                   <button
                     key={f}
@@ -482,13 +513,25 @@ export default function StudentDashboard({
             )}
           </section>
         )}
+        {tab === 2 && d.upcoming.length > 0 && (
+          <section className="card section">
+            <h2>Javët në vijim</h2>
+            <p className="note">Këto javë nuk numërohen si detyra të padorëzuara.</p>
+            {d.upcoming.map(w=><a key={w.week} className="line" href={portal+w.url}>
+              <span className="grow"><b>Java {w.week} · {w.title}</b><small>{w.date.split("-").reverse().join(".")}</small></span>
+              <Icon name="arrow" />
+            </a>)}
+          </section>
+        )}
         {tab === 3 && (
           <section className="card section">
             <h2>
               {a.present} prani nga {a.held} seanca të llogaritura
             </h2>
             <p className="note">
-              Ligjërata {a.lecture.present}/{a.lecture.held} · Ushtrime{" "}
+              <strong>Vijueshmëria dhe angazhimi · {number(d.marks[3])}/10 pikë</strong>
+              {d.manual?.[2] ? " · Vlerësim nga profesori" : a.held && d.marks[3] !== null ? " · Llogaritur nga prania" : " · Pa vlerësim"}
+              <br />Ligjërata {a.lecture.present}/{a.lecture.held} · Ushtrime{" "}
               {a.lab.present}/{a.lab.held}. Seancat pa evidencë dhe mungesat e
               arsyetuara nuk e ulin përqindjen.
             </p>
@@ -527,11 +570,11 @@ export default function StudentDashboard({
             {d.name} · {d.group}
           </p>
           <StudentGitHubLink />
-          <SwitchAccount />
+          <SwitchAccount callbackUrl={viewPath(tab)} />
         </section>
         <footer>
           <a href={course}>Faqja e lëndës</a>
-          <a href="/student">Profili dhe vijueshmëria</a>
+          <a href="/student">Historiku i regjistrimeve</a>
           <a href="/report">Raporti javor</a>
         </footer>
       </main>

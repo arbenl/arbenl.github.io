@@ -190,3 +190,14 @@ test('catalogue, archive and profile share the portal navigation and current sec
  }
  assert.ok((await read('profili.html')).includes('href="/lendet/">Shfleto lëndët'));
 });
+
+test('students can reach all three private views from home, the course and every week',async()=>{
+ const root='lendet/2026-2027/mobile';
+ for(const file of ['index.html',root+'/index.html',...Array.from({length:15},(_,i)=>root+'/java-'+String(i+1).padStart(2,'0')+'/index.html')]){
+  const html=await read(file);
+  for(const view of ['piket','detyrat','vijueshmeria']){
+   assert.ok(html.includes('href="https://aab-mobile-attendance.vercel.app/progress?view='+view+'"'),file+' → '+view);
+  }
+  if(file!=='index.html')assert.equal(html.match(/class="study-nav"/g)?.length,1,file);
+ }
+});

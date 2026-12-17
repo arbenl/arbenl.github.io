@@ -74,19 +74,19 @@ const teacherTools =
     "pink",
   );
 const studentTools =
-  item("chart", "Pikët e mia", "Rezultatet dhe vlerësimi", app + "progress") +
+  item("chart", "Pikët e mia", "Ushtrimet, kolokviumet dhe prezantimi", app + "progress?view=piket") +
   item(
     "check",
     "Vijueshmëria ime",
     "Ligjëratat dhe ushtrimet",
-    app + "student",
+    app + "progress?view=vijueshmeria",
     "blue",
   ) +
   item(
     "file",
-    "Dorëzimet e mia",
-    "Historia dhe komentet në GitHub",
-    repo + "?q=is%3Aissue+author%3A%40me",
+    "Detyrat e mia",
+    "Të dorëzuara, të mbetura dhe për kontroll",
+    app + "progress?view=detyrat",
     "pink",
   );
 const staffActions =

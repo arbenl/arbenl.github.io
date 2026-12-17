@@ -64,3 +64,4 @@ await import("./build-week12-web.mjs");
 await import("./build-source-bases.mjs");
 await import("./build-course-state.mjs");
 await import("./build-material-navigation.mjs");
+await import("./build-course-skin.mjs");

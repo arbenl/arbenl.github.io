@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 export default async function ActivateStudentPage() {
   await redirectProfessor();
   return (
-    <main className="page-shell" id="permbajtja-kryesore">
+    <main className="page-shell student-entry" id="permbajtja-kryesore">
       <section className="status-card student-card" aria-labelledby="activation-title">
         <p className="eyebrow">Profili i studentit</p>
         <h1 id="activation-title">Aktivizo profilin</h1>

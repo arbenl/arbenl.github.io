@@ -1,0 +1,11 @@
+@font-face{font-family:Entry;src:url(/geist-latin.woff2)}
+body:has(.student-entry){color-scheme:light;background:#f6f8fb;color:#142c40;font-family:Entry,Arial,sans-serif;--portal-text:#142c40;--portal-muted:#445d70;--portal-dim:#4b6276;--portal-bg:#f6f8fb;--portal-panel:white;--portal-panel-raised:#eaf6f4;--portal-input:#f2f6fa;--portal-border:#dce5ea;--portal-border-strong:#9cafba;--portal-cyan:#006958;--portal-primary:#006958;--portal-primary-hover:#004f45;--portal-green:#067554}
+body:has(.student-entry) .app-header,.student-entry :is(.admin-section,.status-card){background:white;color:#142c40;box-shadow:none}
+body:has(.student-entry) .aab-mark{background:#006958;color:white}
+.student-entry .status-card h1,.student-entry .admin-page-header h1{color:#162c40;font-size:clamp(1.65rem,4vw,2.4rem)}
+.student-entry :is(.eyebrow,a:not(.admin-link,.primary-action,.secondary-link,[aria-current])){color:#006958}
+.student-entry .status-card .entry-target,.student-entry .student-checkin-guide{padding:14px;border-radius:12px;background:#e1f5ef;color:#095949}
+.student-entry :is(.primary-action,.admin-link,.student-card button){color:white;background:#006958;border-color:#006958;box-shadow:none}
+.student-entry .secondary-link,.student-entry .student-control:not(.primary-action){color:#006958;background:#f0f7f6;border-color:#a8d4ca}
+.student-entry .status-card p{color:#40576b}
+.student-entry .report-week-picker a[aria-current]{background:#006958}

@@ -63,7 +63,7 @@ export default function StudentHistory() {
   }, []);
 
   return (
-    <main className="page-shell" id="permbajtja-kryesore">
+    <main className="page-shell student-entry" id="permbajtja-kryesore">
       <section className="status-card student-card" aria-labelledby="history-title">
         <p className="eyebrow">Profili i studentit</p>
         <h1 id="history-title">Historia e vijueshmërisë</h1>

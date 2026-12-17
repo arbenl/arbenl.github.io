@@ -51,6 +51,7 @@ it("matches gradebook rules for approved accounts, attendance, explicit zero and
   expect(d.attendance.held).toBe(2);
   expect(d.active).toHaveLength(1);
   expect(d.focus?.week).toBe(14);
+  expect(d.upcoming.map(item => item.week)).toEqual([15]);
 });
 it("keeps missing data distinct from an actual zero", () => {
   expect(studentDashboard(card, viewer, null, null, now).total).toBeNull();

@@ -20,7 +20,7 @@ export default async function SignInPage({ searchParams }: {
     catch (error) { if (!(error instanceof AuthorizationError)) throw error; }
   }
   if (!params.error && verifiedProfessor) redirect(professor ? destination : "/staff");
-  return <main className="page-shell" id="permbajtja-kryesore"><section className="status-card student-card">
+  return <main className="page-shell student-entry" id="permbajtja-kryesore"><section className="status-card student-card">
     <p className="eyebrow">Programimi për Pajisje Mobile · 2026/2027</p>
     <h1>{professor ? "Hyrja e profesorit" : "Hyrja e studentit"}</h1>
     <p>{professor ? "Hyr me llogarinë GitHub të autorizuar të profesorit. Pas hyrjes vazhdon te paneli ose ora që zgjodhe." : "Hyr me GitHub-in e lidhur me profilin tënd. Në klasë mund të regjistrohesh edhe me QR dhe email."}</p>
