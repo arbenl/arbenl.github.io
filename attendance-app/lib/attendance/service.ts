@@ -1658,7 +1658,9 @@ async function getCourseActivityReport(session: Session | null) {
   const mappedStudents=students.filter(s=>s.githubId!==getEnv().PROFESSOR_GITHUB_ID && (isProfessor || s.rosterId===membership?.id)).map(student=>{
     const accounts=submissionAccounts.filter(a=>a.rosterId===student.rosterId);
     const ambiguous=[student.githubId,...accounts.map(a=>a.githubId)].some(id=>id && (owners.get(id)?.size??0)>1)
-    return {...student,ambiguous,loginGithubId:student.githubId,githubId:student.githubId??accounts[0]?.githubId??null,submissionGithubIds:accounts.map(a=>a.githubId),submissionLogins:accounts.map(a=>a.login)};
+    // Keep login identity intact. Conflicting profiles have no effective grading
+    // identity until staff reconcile them. Attendance remains keyed by roster ID.
+    return {...student,ambiguous,loginGithubId:student.githubId,githubId:ambiguous ? null : (student.githubId??accounts[0]?.githubId??null),submissionGithubIds:accounts.map(a=>a.githubId),submissionLogins:accounts.map(a=>a.login)};
   });
   return { viewerIsStaff:isProfessor, viewerRosterId: isProfessor ? null : membership?.id ?? null, students: mappedStudents.sort((a, b) => a.fullName.localeCompare(b.fullName, "sq", { sensitivity: "base" })), sessions:sessions.map(s=>({...s,hasEvidence:evidence.has(s.id)})), present:ofStatus("present"), excused:ofStatus("excused") };
 }

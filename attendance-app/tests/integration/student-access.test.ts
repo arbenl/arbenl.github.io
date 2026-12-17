@@ -105,3 +105,25 @@ it("blocks excessive key guesses for one email even across changing IPs", async 
     ),
   ).rejects.toMatchObject({ code: "rate_limited" });
 });
+
+it("isolates a second login claiming an approved submission alias from unrelated reports", async () => {
+  const { ensureSubmissionAccountsSchema } = await import("../../lib/attendance/submission-accounts");
+  const { mapSubmissionAccounts } = await import("../../lib/attendance/submissions");
+  await ensureSubmissionAccountsSchema();
+  const [prof] = await sql`insert into users(github_id,github_username) values('100','professor') returning id`;
+  await sql`insert into staff(user_id,role) values(${prof.id},'professor')`;
+  await sql`update users set github_id='101',github_username='first' where id=${userId}`;
+  for (const id of ["102","103"]) {
+    const [u] = await sql`insert into users(github_id,github_username) values(${id},${"login"+id}) returning id`;
+    await sql`insert into roster(semester_id,student_id,full_name,group_name,user_id,activated_at)
+      select semester_id,${id},'Student Test','G1',${u.id},now() from roster where id=${rosterId}`;
+  }
+  await sql`insert into student_submission_accounts(roster_id,semester_id,github_id,github_login,source_issue,approved_by,reason)
+    select id,semester_id,'102','login102',1,${prof.id},'test' from roster where id=${rosterId}`;
+  const { students } = await attendanceService.getCourseActivityReport({
+    expires:"2099-01-01",user:{githubId:"100",githubLogin:"professor"},
+  });
+  expect(students.filter(s=>s.ambiguous).map(s=>s.githubId)).toEqual([null,null]);
+  expect(students.find(s=>s.loginGithubId==="103")?.githubId).toBe("103");
+  expect(mapSubmissionAccounts([],students)).toEqual([]);
+});

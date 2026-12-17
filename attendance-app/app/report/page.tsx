@@ -67,7 +67,7 @@ export default async function CourseReportPage({ searchParams }: {
           const submission = weeklySubmissions.find(s => s.githubId === student.githubId);
           return <tr key={student.rosterId}><td>{i + 1}</td><th scope="row">{student.fullName}</th><td>{student.groupName}</td>
             {sessions.map(s => <td key={s.id}>{present.has(`${student.rosterId}:${s.id}`) ? <strong className="report-presence is-present">Po</strong> : "—"}</td>)}
-            <td>{submission ? <a href={submission.url}>Dorëzuar · #{submission.number}</a> : submissions === null || !student.githubId ? "E panjohur" : "Nuk u gjet"}</td>
+            <td>{student.ambiguous ? "Llogaria kërkon verifikim" : submission ? <a href={submission.url}>Dorëzuar · #{submission.number}</a> : submissions === null || !student.githubId ? "E panjohur" : "Nuk u gjet"}</td>
             <td><Progress value={submissionProgress(submissions, student.githubId, reportTime)} unlinked={!student.githubId} /></td></tr>;
         })}</tbody>
       </table></div>
