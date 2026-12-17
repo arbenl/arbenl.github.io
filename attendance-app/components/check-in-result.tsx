@@ -231,7 +231,12 @@ export function CheckInResult() {
         <button className="student-control primary-action" onClick={beginLogin} type="button">
           Hyr me GitHub
         </button>
-        <ClassroomLogin week={week} token={view.token} onAuthenticated={() => setAttempt((current) => current + 1)} />
+        <ClassroomLogin week={week} token={view.token} key={view.token} onAuthenticated={(acceptedToken) => {
+          if (heldToken.current?.token !== view.token) return;
+          heldToken.current = {week, token: acceptedToken, capturedAt: Date.now()};
+          safeStorageWrite(heldToken.current);
+          setAttempt((current) => current + 1);
+        }} />
       </div>
     );
   }

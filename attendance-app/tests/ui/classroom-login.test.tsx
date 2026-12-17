@@ -13,7 +13,7 @@ beforeEach(() => { vi.restoreAllMocks(); auth.signIn.mockReset(); window.localSt
 afterEach(cleanup);
 
 async function fill(view: ReturnType<typeof render>, email = "arta@gmail.com") {
-  await view.findByRole("form", { name: "Regjistrohu me QR" });
+  await view.findByRole("form", { name: /Regjistrohu me (QR|kod)/ });
   fireEvent.change(view.getByLabelText("Emri", { exact: true }), { target: { value: "Arta" } });
   fireEvent.change(view.getByLabelText("Mbiemri"), { target: { value: "Kola" } });
   fireEvent.change(view.getByLabelText("Student ID"), { target: { value: "A-100" } });
@@ -71,6 +71,20 @@ describe("classroom registration", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("{}", { status: 401 }));
     const view = render(<ProfileForm />);
     await view.findByText(/Për regjistrimin e parë pa GitHub, përdor kodin aktiv/);
+  });
+  it("retries a PIN without losing the student profile or switching to QR", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(response(true));
+    auth.signIn.mockResolvedValueOnce({ok:false,error:"invalid_qr"}).mockResolvedValueOnce({ok:true});
+    const confirmed = vi.fn();
+    const view = render(<ClassroomLogin token="1234" week={14} onAuthenticated={confirmed} />);
+    await fill(view);
+    fireEvent.submit(view.getByRole("form"));
+    expect((await view.findByRole("alert")).textContent).not.toMatch(/QR/);
+    expect(confirmed).not.toHaveBeenCalled();
+    fireEvent.change(view.getByLabelText("Kodi i ri 4-shifror"), {target:{value:"0123"}});
+    fireEvent.submit(view.getByRole("form"));
+    await waitFor(() => expect(confirmed).toHaveBeenCalledWith("0123"));
+    expect(auth.signIn).toHaveBeenLastCalledWith("classroom", expect.objectContaining({token:"0123",week:"14",studentId:"A-100"}));
   });
   for (const [error, expected] of [["invalid_qr", /QR-ja ka skaduar/], ["profile_conflict", /Të dhënat nuk përputhen/], ["rate_limited", /Prit pak/]]) {
     it(`translates ${error} and preserves entered profile`, async () => {

@@ -11,19 +11,21 @@ const registrationErrors: Record<string, string> = {
   invalid_registration: "Kontrollo emrin, mbiemrin, indeksin, grupin dhe emailin para se të provosh sërish.",
   staff_forbidden: "Kjo hyrje është vetëm për studentët. Profesori hyn nga faqja e mbrojtur me GitHub.",
   rate_limited: "Prit pak para se të provosh sërish. Nëse QR-ja skadon, skano QR-në e re të profesorit.",
-  classroom_unavailable: "Regjistrimi me QR është përkohësisht i padisponueshëm. Kërko ndihmën e profesorit.",
+  classroom_unavailable: "Regjistrimi është përkohësisht i padisponueshëm. Kërko ndihmën e profesorit.",
 };
 
 interface ClassroomLoginProps {
   week?: number;
   token: string;
-  onAuthenticated: () => void;
+  onAuthenticated: (acceptedToken: string) => void;
 }
 
 export function ClassroomLogin({ token, week, onAuthenticated }: ClassroomLoginProps) {
   const [readiness, setReadiness] = useState<"loading" | "ready" | "unavailable">("loading");
   const [readinessAttempt,setReadinessAttempt]=useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const isPin = token.length === 4;
+  const [replacement, setReplacement] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -48,7 +50,7 @@ export function ClassroomLogin({ token, week, onAuthenticated }: ClassroomLoginP
     try {
       const result = await signIn("classroom", {
         redirect: false,
-        token,
+        token: replacement ?? token,
         ...(week ? {week:String(week)} : {}),
         email: String(data.get("email") ?? "").trim(),
         firstName: String(data.get("firstName") ?? "").trim(),
@@ -57,19 +59,29 @@ export function ClassroomLogin({ token, week, onAuthenticated }: ClassroomLoginP
         groupName: String(data.get("groupName") ?? ""),
       });
       if (result?.ok && !result.error) {
-        onAuthenticated();
+        onAuthenticated(replacement ?? token);
       } else {
-        setMessage(token.length===4 && result?.error==="invalid_qr" ? "Kodi është i gabuar ose ka skaduar. Shkruaj kodin aktiv." : registrationErrors[result?.error ?? ""] ?? "Hyrja nuk u krye. QR-ja mund të ketë skaduar ose të dhënat nuk përputhen. Kontrollo të dhënat dhe skano QR-në e re të profesorit.");
+        const error = result?.error ?? "";
+        if (isPin && error === "invalid_qr") {
+          setReplacement("");
+          setMessage("Kodi është i gabuar ose ka skaduar. Shkruaj kodin aktiv të kësaj jave më poshtë. Të dhënat e tua janë ende në formular.");
+        } else if (isPin && error === "rate_limited") {
+          setMessage("Prit pak para se të provosh sërish. Nëse kodi skadon, kërko rihapjen nga profesori.");
+        } else if (isPin && (!Object.hasOwn(registrationErrors, error) || error === "classroom_unavailable")) {
+          setMessage("Hyrja nuk u krye. Kontrollo indeksin, emailin e regjistrimit të parë dhe kodin aktiv. Nëse problemi vazhdon, njofto profesorin.");
+        } else {
+          setMessage(registrationErrors[error] ?? "Hyrja nuk u krye. Kontrollo të dhënat dhe skano QR-në e re të profesorit.");
+        }
       }
     } catch {
-      setMessage("Lidhja dështoi. Provo sërish; nëse QR-ja ka skaduar, skano QR-në e re të profesorit.");
+      setMessage(isPin ? "Lidhja dështoi. Kontrollo internetin dhe provo përsëri me kodin aktiv." : "Lidhja dështoi. Provo sërish; nëse QR-ja ka skaduar, skano QR-në e re të profesorit.");
     } finally {
       setSubmitting(false);
     }
   }
 
-  if (readiness === "loading") return <p role="status">Duke kontrolluar regjistrimin me QR…</p>;
-  if (readiness === "unavailable") return <div><p role="alert">Regjistrimi me QR është përkohësisht i padisponueshëm. Kontrollo internetin dhe provo përsëri.</p><button className="student-control" type="button" onClick={()=>{setReadiness("loading");setReadinessAttempt(n=>n+1);}}>Provo përsëri</button></div>;
+  if (readiness === "loading") return <p role="status">Duke kontrolluar regjistrimin…</p>;
+  if (readiness === "unavailable") return <div><p role="alert">Regjistrimi është përkohësisht i padisponueshëm. Kontrollo internetin dhe provo përsëri.</p><button className="student-control" type="button" onClick={()=>{setReadiness("loading");setReadinessAttempt(n=>n+1);}}>Provo përsëri</button></div>;
 
   return <form aria-label={token.length===4 ? "Regjistrohu me kod" : "Regjistrohu me QR"} className="student-form" onSubmit={submit}>
     <h2>Hyr me të dhënat e studentit</h2>
@@ -89,8 +101,14 @@ export function ClassroomLogin({ token, week, onAuthenticated }: ClassroomLoginP
     </select>
     <label htmlFor="classroom-email">Emaili i fakultetit ose emaili privat</label>
     <input id="classroom-email" name="email" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} maxLength={254} aria-describedby="classroom-email-help" className="student-control" required disabled={submitting} />
-    <p id="classroom-email-help" className="form-guidance">Përdor emailin tënd dhe kontrolloje para ruajtjes. Profili ruhet për skanimet e ardhshme në këtë shfletues. Përdor kamerën dhe të njëjtin shfletues; shmang dritaren private. Nëse je nga grupi tjetër, mund të regjistrohesh në këtë orë.</p>
+    <p id="classroom-email-help" className="form-guidance">Përdor emailin tënd dhe kontrolloje para ruajtjes. Përdor të njëjtin shfletues dhe shmang dritaren private. Nëse je nga grupi tjetër, mund të regjistrohesh në këtë orë.</p>
     {message ? <p role="alert">{message} Nëse nuk arrin të hysh, kërko nga profesori ta kontrollojë indeksin dhe praninë në regjistër.</p> : null}
+    {replacement !== null && <>
+      <label htmlFor="retry-pin">Kodi i ri 4-shifror</label>
+      <input id="retry-pin" className="student-control" type="text" inputMode="numeric" autoComplete="off"
+        required pattern="[0-9]{4}" maxLength={4} disabled={submitting} value={replacement}
+        onChange={event => setReplacement(event.target.value.replace(/[^0-9]/g, "").slice(0,4))} />
+    </>}
     <button className="student-control primary-action" type="submit" disabled={submitting}>{submitting ? "Duke regjistruar…" : "Regjistrohu dhe konfirmo vijueshmërinë"}</button>
   </form>;
 }
