@@ -195,6 +195,7 @@ export function SessionAdmin({ sessionId }: SessionAdminProps) {
             <p>Java {data.session.weekNumber} · {data.session.groupName} · {data.session.state} · <strong>{data.records.filter((record) => record.status === "present").length} të pranishëm</strong></p>
           ) : null}
         </div>
+        {data && ["open","closed"].includes(data.session.state) && <a className="admin-link" href={`/staff/prania?sessionId=${sessionId}`}>Të pranishmit · Printo listën</a>}
         <a className="admin-link" href={`/staff/project/${sessionId}`} target="_blank" rel="noreferrer">
           Hap projektorin
         </a>

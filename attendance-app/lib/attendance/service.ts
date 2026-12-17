@@ -1455,6 +1455,7 @@ async function getSessionRecords(
       rosterId: roster.id,
       fullName: roster.fullName,
       studentId: roster.studentId,
+      groupName: roster.groupName,
       githubUsername: users.githubUsername,
       status: attendanceRecords.status,
       scannedAt: attendanceRecords.scannedAt,
@@ -1494,6 +1495,7 @@ async function getSessionRecords(
       rosterId: row.rosterId,
       fullName: row.fullName,
       studentId: row.studentId,
+      groupName: row.groupName,
       githubUsername: row.githubUsername,
       status: row.status ?? "absent",
       recordedAt:
@@ -1730,6 +1732,7 @@ async function exportSemester(session: Session | null, semesterId: string) {
   const db = await database();
   return db.transaction(async (transaction) => {
     const actor = await requireStaffActor(transaction, session);
+    await finalizeExpiredClassSessions(transaction);
     await cleanExpiredRateLimits(transaction);
     const [semester] = await transaction
       .select({ id: semesters.id, title: semesters.title })

@@ -1,0 +1,33 @@
+body:has(.presence){background:#f3f6fa;color:#152d42}
+body:has(.presence) .app-header{display:none}
+.presence{width:min(960px,94%);margin:24px auto;font:16px/1.5 system-ui;color:#152d42}
+.presence :is(nav,form){display:flex;align-items:center;flex-wrap:wrap;gap:14px;margin-bottom:20px}
+.presence a{color:#394393;font-weight:650}
+.presence button{background:#4147a7;color:white;border:0;border-radius:12px;padding:12px 16px;font-weight:650;cursor:pointer}
+.presence nav button{margin-left:auto}
+.presence select{background:white;color:#152d42;min-width:0;flex:1 1 280px;padding:12px;border:1px solid #bfcddd;border-radius:10px}
+.presence article{padding:clamp(14px,3vw,32px);background:white;border:1px solid #dbe4ee;border-radius:22px}
+.presence article b,.presence h2{color:#006657;font-size:16px}
+.presence h1{font-size:clamp(24px,4vw,38px);letter-spacing:-.04em;margin:10px 0;color:#142a40}
+.presence p{color:#40566a;font-size:14px}
+.presence table{width:100%;border-collapse:collapse;text-align:left;font-size:15px}
+.presence :is(td,th){border-bottom:1px solid #dee6ef;padding:10px 6px;overflow-wrap:anywhere}
+.presence th{background:#edf6f4;color:#154941}
+@media screen and (max-width:640px){
+ .presence nav button{margin:0;width:100%}
+ .presence thead{position:absolute;clip-path:inset(50%)}
+ .presence tr{display:grid;grid-template-columns:28px 1fr auto auto;gap:4px;border-top:1px solid #d6e1eb;padding:10px 0}
+ .presence td{border:0;padding:0;font-size:14px}
+ .presence td:nth-child(2){grid-column:2/-1;font-weight:700}
+ .presence td:nth-child(3){grid-column:2;color:#43566a}
+}
+@media print{
+ @page{size:A4;margin:14mm}
+ body:has(.presence){background:white}
+ .presence :is(nav,form,a),body:has(.presence) .skip-link{display:none}
+ .presence,.presence article{width:100%;margin:0;padding:0;border:none}
+ .presence table{font-size:10pt}
+ .presence tr{break-inside:avoid}
+ .presence :is(td,th){padding:5pt}
+ .presence h1{font-size:20pt}
+}

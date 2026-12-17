@@ -25,6 +25,7 @@ interface ExistingSession extends CreatedSession {
   kind: "lecture" | "lab";
   weekNumber: number;
   groupName: string;
+  checkinEndsAt?: string | null;
   state: "draft" | "open" | "closed" | "cancelled";
 }
 
@@ -68,6 +69,7 @@ export function SemesterAdmin({ initialSessionId, nowIso }: { initialSessionId?:
         }).format(new Date());
         const todaysSessions = sessions.filter(({ title }) => title.startsWith(`${today} ·`));
         return todaysSessions.find(({ state }) => state === "open")?.id
+          ?? todaysSessions.filter(s=>s.state==="closed").sort((a,b)=>(b.checkinEndsAt??"").localeCompare(a.checkinEndsAt??""))[0]?.id
           ?? todaysSessions.find(({ state }) => state === "draft")?.id
           ?? todaysSessions[0]?.id;
       });

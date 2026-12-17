@@ -226,6 +226,7 @@ export function LiveProjector({ sessionId }: LiveProjectorProps) {
           </p>
         ) : null}
         {loadError ? <p role="alert">Nuk mund të ngarkohen të dhënat live.</p> : null}
+        <a className="presence-link" href={`/staff/prania?sessionId=${sessionId}`}>Lista për printim →</a>
         <p>Lista përmban të gjithë të konfirmuarit, sipas alfabetit. Lëviz brenda saj për të parë emrat e tjerë. <a href="/report">Hap raportin sipas javëve →</a></p>
         <ol tabIndex={0} aria-label="Të gjithë studentët e konfirmuar" className={stale ? "projector-list is-stale" : "projector-list"}>
           {snapshot?.entries.toSorted((a, b) => a.displayName.localeCompare(b.displayName, "sq", { sensitivity: "base" })).map((entry) => (

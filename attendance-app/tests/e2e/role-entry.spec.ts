@@ -235,3 +235,27 @@ test('four digits register lecture and lab separately, only once and before the 
   expect(await sql`select id from attendance_records`).toHaveLength(2)
  }finally{await student.close()}
 })
+
+test('private printable list includes only confirmed students and retains visiting groups',async({page,browser},info)=>{
+ await setup(page)
+ const student=await browser.newPage()
+ try{
+  await page.goto('/staff/qr?week=3&kind=lab&group=G2')
+  const pin=await page.locator('.pin-display strong').innerText()
+  await login(student,'studentOne')
+  expect((await api(student,'/api/check-in','POST',{token:pin})).status).toBe(200)
+  await page.getByText('Lista për printim →').click()
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await expect(page.locator('tbody')).toContainText('Arta Kola')
+  await expect(page.locator('tbody')).toContainText('G1')
+  await expect(page.locator('tbody')).not.toContainText('Besa Duka')
+  await student.goto(page.url())
+  await expect(student.locator('.presence')).toHaveCount(0)
+  await page.setViewportSize({width:320,height:820})
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  await page.emulateMedia({media:'print'})
+  await expect(page.locator('.presence nav')).toBeHidden()
+  await expect(page.locator('tbody')).toBeVisible()
+  await page.pdf({format:'A4',path:info.outputPath('private.pdf')})
+ }finally{await student.close()}
+})

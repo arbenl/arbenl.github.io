@@ -16,3 +16,15 @@ body:has(.student-entry) .aab-mark{background:#006958;color:white}
 .pin-display{text-align:center;margin:0 0 1rem}
 .pin-display strong{display:block;letter-spacing:.08em;font:800 clamp(3.6rem,10vw,9rem)/1.1 monospace;letter-spacing:.08em;color:#88f8ce}
 .pin-display p{font-size:clamp(1rem,1.7vw,1.6rem);font-weight:650;margin:.4rem 0}
+body:has(.projector-shell){background:#f3f6fa}
+main.projector-shell{background:#f3f6fa;color:#152d42;gap:24px;padding:clamp(12px,3vw,36px)}
+.projector-shell :is(.projector-qr,.projector-roster){background:white;border:1px solid #d9e3ef;border-radius:22px;padding:clamp(14px,2.3vw,32px)}
+.projector-shell :is(h1,h2){font-size:clamp(24px,3vw,44px);letter-spacing:-.04em;color:#142c43}
+.projector-shell :is(.eyebrow,.projector-countdown,.projector-total strong,.projector-roster a){color:#4247a7}
+.projector-shell .pin-display{background:#e4f6f0;padding:12px 0;border-radius:18px;color:#0a5146}
+.projector-shell .pin-display strong{color:#005c4e;font-size:clamp(3rem,8vw,8rem)}
+.projector-shell :is(.projector-guidance,.projector-roster p,.projector-list li time){color:#40566e}
+.projector-shell .projector-list li{background:#f4f8fa;color:#152d42;border-color:#dce6ed}
+.projector-shell .projector-list li::marker{color:#006657}
+.projector-shell .presence-link{display:inline-block;font-weight:700;padding:10px 0}
+.projector-shell .projector-qr-placeholder{aspect-ratio:auto;min-height:150px;background:#edf6f4;color:#075649}
