@@ -27,7 +27,7 @@ const time = (stamp: number) =>
     timeZone: "Europe/Belgrade",
   });
 type Send = (cmd: Command) => void;
-function Road() {
+function Road({ origin = "Nisja" }: { origin?: string }) {
   return (
     <svg
       className="rd-road"
@@ -105,7 +105,7 @@ function Road() {
           AAB
         </text>
         <text x="128" y="92">
-          Prishtinë
+          {origin}
         </text>
       </g>
     </svg>
@@ -430,10 +430,11 @@ function Student({ view, send }: { view: View; send: Send }) {
     )
     .sort((a, b) => Number(b.area === p?.area) - Number(a.area === p?.area));
   const [limit, more] = useState(8);
+  const from = !p || change ? area : (current?.area ?? p.area);
   return (
     <div className="rd-phone">
       <section className="rd-hero">
-        <Road />
+        <Road origin={areas[from]} />
         <div>
           <div className="rd-kicker">JAVA 15 · {view.me?.group} · SIMULIM</div>
           <h1>{view.me?.name}</h1>
@@ -442,9 +443,9 @@ function Student({ view, send }: { view: View; send: Send }) {
               ? "Zgjidh rolin për udhëtimin drejt AAB."
               : (p.capacity ? "Shofer" : "Udhëtar") +
                 " · " +
-                areas[p.area] +
+                areas[from] +
                 " · " +
-                itinerary(p.area, r.scope)}
+                itinerary(from, r.scope)}
           </p>
         </div>
       </section>
