@@ -1,6 +1,7 @@
 "use client";
 import {
   useSyncExternalStore,
+  useRef,
   useState,
   useEffect,
   type CSSProperties,
@@ -49,6 +50,54 @@ function Car({ number: n, progress }: { number: number; progress: number }) {
           </text>
         </svg>
       </div>
+    </div>
+  );
+}
+function Diagnostics({ round }: { round: Round }) {
+  const [report, show] = useState("Në pritje të veprimeve");
+  const stats = useRef({ version: 1, peak: 0, frames: 0 });
+  useEffect(() => {
+    if (
+      !round.sample ||
+      round.version <= stats.current.version ||
+      !round.events.length
+    )
+      return;
+    const { received, server, rtt } = round.sample;
+    const unseen = round.events.slice(0, round.version - stats.current.version);
+    const oldest = unseen[unseen.length - 1].time;
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => {
+        const current = stats.current;
+        if (current.version >= round.version) return;
+        current.version = round.version;
+        current.frames++;
+        const ms = Math.round(
+          Math.max(0, server - oldest + rtt / 2 + performance.now() - received),
+        );
+        current.peak = Math.max(current.peak, ms);
+        const accepted = round.people.filter(
+          (p) => p.status === "accepted",
+        ).length;
+        show(
+          "Prova · " +
+            round.people.length +
+            " profile · " +
+            accepted +
+            " rezervime · " +
+            current.frames +
+            " përditësime · vonesa ≈ " +
+            ms +
+            " ms · maksimumi ≈ " +
+            current.peak +
+            " ms",
+        );
+      }),
+    );
+  }, [round]);
+  return (
+    <div style={{ textAlign: "center", fontSize: "0.92em", color: "#c2ff95" }}>
+      {report}
     </div>
   );
 }
@@ -160,6 +209,9 @@ export default function Cinema({
                   ? "LIDHJA U NDËRPRE"
                   : "● LIVE · " + (r.scope === "both" ? "G1 + G2" : r.scope)}
           </small>
+          {live?.invite && !trip && (
+            <small>Kodi RideShare · {live.invite}</small>
+          )}
         </strong>
         <div>
           {live && !trip && (
@@ -204,7 +256,9 @@ export default function Cinema({
               Kthehu live
             </button>
           ) : close ? (
-            <button onClick={close}>Paneli</button>
+            <button onClick={close}>
+              {live?.rehearsal ? "Mbyll provën" : "Paneli"}
+            </button>
           ) : (
             <a href="https://arbenl.github.io/lendet/2026-2027/mobile/java-15/">
               Java 15
@@ -225,6 +279,7 @@ export default function Cinema({
           ))}
         </nav>
       )}
+      {live?.rehearsal && !trip && <Diagnostics round={live} />}
       <section className="rs-head">
         <div>
           SHOFERË <b>{drivers.length}</b>

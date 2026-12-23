@@ -1,3 +1,6 @@
+import { randomInt } from "node:crypto";
+import { cookies } from "next/headers";
+import { encode, decode } from "next-auth/jwt";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -22,6 +25,7 @@ const schema = z
   .object({
     action: z.enum([
       "start",
+      "rehearse",
       "stop",
       "join",
       "switch",
@@ -103,11 +107,119 @@ function submit(db: DB, semester: string, user: Identity, cmd: Command) {
     }
   });
 }
+const visitor = z.object({
+  action: z.literal("visit"),
+  guest: z.object({
+    code: z.string().regex(/^\d{8}$/),
+    name: z
+      .string()
+      .trim()
+      .min(2)
+      .max(26)
+      .regex(/^[\p{L}\p{M}][\p{L}\p{M}0-9 .'-]+$/u),
+    group: z.enum(["G1", "G2"]),
+  }),
+});
+const pass = z.object({
+  semester: z.string().uuid(),
+  round: z.string().uuid(),
+  key: z.string().startsWith("guest:"),
+  name: z.string(),
+  group: z.enum(["G1", "G2"]),
+});
+const cookie = "ride15-visitor";
+async function guestRide(raw: unknown) {
+  const jar = await cookies();
+  const auth = { salt: cookie, secret: process.env.NEXTAUTH_SECRET! };
+  const { db } = await import("@/lib/db/client");
+  const token = jar.get(cookie)?.value;
+  const saved = token
+    ? pass.safeParse(await decode({ ...auth, token }).catch(() => null))
+    : null;
+  if (
+    raw &&
+    typeof raw === "object" &&
+    "action" in raw &&
+    raw.action === "visit"
+  ) {
+    const { guest } = visitor.parse(raw);
+    const [table] = await db.execute(
+      sql`select to_regclass('public.ride15_rounds') is not null as ready`,
+    );
+    if (!table.ready) throw new Rule("Prit hapjen e raundit të RideShare.");
+    const [row] = await db.execute(
+      sql`select semester,body from ride15_rounds join semesters s on s.id=semester where s.status='active' and s.title=${CURRENT_COURSE.title} and expires>now() and body->>'invite'=${guest.code}`,
+    );
+    const state = row?.body as State | undefined;
+    if (
+      !state ||
+      state.until <= Date.now() ||
+      (state.scope !== "both" && state.scope !== guest.group)
+    )
+      throw new Rule("Kontrollo kodin e RideShare dhe grupin te projektori.");
+    const key =
+      saved?.success && saved.data.round === state.id
+        ? saved.data.key
+        : "guest:" + crypto.randomUUID();
+    const user = {
+      key,
+      name: guest.name.replace(/ +/g, " ") + " · V",
+      group: guest.group,
+    };
+    const maxAge = Math.ceil((state.until - Date.now()) / 1000);
+    const signed = await encode({
+      ...auth,
+      token: { ...user, semester: String(row.semester), round: state.id },
+      maxAge,
+    });
+    jar.set(cookie, signed, {
+      path: "/api/ride",
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.VERCEL !== undefined,
+      maxAge,
+    });
+    return reply(project(state, user, false, Date.now()));
+  }
+  if (!saved?.success) return null;
+  const user = saved.data;
+  if (raw) {
+    const cmd = schema.parse(raw);
+    if (
+      ["start", "stop", "rehearse"].includes(cmd.action) ||
+      cmd.round !== user.round
+    )
+      return reply({ error: "Raundi nuk përputhet." }, 403);
+    return reply(await submit(db, user.semester, user, cmd));
+  }
+  const [row] = await db.execute(
+    sql`select body from ride15_rounds where semester=${user.semester} and expires>now()`,
+  );
+  const state = row?.body as State | undefined;
+  if (!state || state.id !== user.round || state.until <= Date.now()) {
+    jar.set(cookie, "", { path: "/api/ride", maxAge: 0 });
+    return null;
+  }
+  return reply(project(state, user, false, Date.now()));
+}
 let initialized = false;
 async function handle(request: Request) {
   try {
     const session = await getCurrentSession();
     const id = getSessionIdentity(session);
+    const raw =
+      request.method === "POST"
+        ? await request.json().catch(() => ({}))
+        : undefined;
+    if (
+      (!id ||
+        id.authMethod === "classroom" ||
+        id.githubId !== process.env.PROFESSOR_GITHUB_ID) &&
+      (!id || raw?.action === "visit" || (await cookies()).has(cookie))
+    ) {
+      const response = await guestRide(raw);
+      if (response) return response;
+    }
     if (!id) return reply({ error: "Hyr në portal për të vazhduar." }, 401);
     const { db } = await import("@/lib/db/client");
     const staff =
@@ -140,14 +252,11 @@ async function handle(request: Request) {
           name: String(row.full_name),
           group: row.group_name as Identity["group"],
         };
-    const cmd =
-      request.method === "POST"
-        ? schema.parse(await request.json().catch(() => null))
-        : null;
-    if (cmd && staff !== ["start", "stop"].includes(cmd.action))
+    const cmd = request.method === "POST" ? schema.parse(raw) : null;
+    if (cmd && staff !== ["start", "rehearse", "stop"].includes(cmd.action))
       return reply({ error: "Veprim i palejuar." }, 403);
     if (!initialized) {
-      if (cmd?.action === "start" && staff) {
+      if ((cmd?.action === "start" || cmd?.action === "rehearse") && staff) {
         await db.execute(
           sql`create table if not exists ride15_rounds(semester uuid primary key references semesters(id) on delete cascade, body jsonb, expires timestamptz)`,
         );
@@ -169,11 +278,21 @@ async function handle(request: Request) {
         );
         return reply(project(null, user, staff, Date.now()));
       }
-      return reply(project(rec?.body as State | null, user, staff, Date.now()));
+      const snapshot = project(
+        rec?.body as State | null,
+        user,
+        staff,
+        Date.now(),
+      );
+      return reply(
+        staff && snapshot.round?.rehearsal
+          ? { ...snapshot, server: Date.now() }
+          : snapshot,
+      );
     }
     if (user) return reply(await submit(db, semester, user, cmd));
     const view = await db.transaction(async (tx) => {
-      if (cmd.action === "start")
+      if (cmd.action === "start" || cmd.action === "rehearse")
         await tx.execute(
           sql`insert into ride15_rounds(semester) values(${semester}) on conflict do nothing`,
         );
@@ -182,14 +301,16 @@ async function handle(request: Request) {
       );
       const now = Date.now();
       let state = rec?.body as State | null;
-      if (cmd.action === "start") {
+      if (cmd.action === "start" || cmd.action === "rehearse") {
         if (state && state.until > now)
           throw new Rule("Një raund është aktiv.");
         state = {
           id: crypto.randomUUID(),
           version: 1,
           scope: cmd.scope ?? "both",
-          until: now + 90 * 60 * 1000,
+          invite: String(randomInt(10000000, 100000000)),
+          rehearsal: cmd.action === "rehearse",
+          until: now + (cmd.action === "rehearse" ? 12 : 90) * 60 * 1000,
           people: [],
           members: {},
           events: [],

@@ -286,6 +286,14 @@ function Board({
           </p>
         </div>
       </section>
+      {r.invite && (
+        <div className="rd-invite">
+          <span>
+            {r.rehearsal ? "PROVË TEKNIKE" : "VIZITORË"} · Kodi RideShare
+          </span>
+          <strong>{r.invite}</strong>
+        </div>
+      )}
       <div className="rd-metrics">
         {[
           [drivers.length, "Shoferë"],
@@ -443,12 +451,12 @@ function Student({ view, send }: { view: View; send: Send }) {
       {!p || change ? (
         <section className="rd-panel">
           <h2>Si do të udhëtosh?</h2>
-          <div className="rd-pick">
+          <div className="rd-pick rd-roles">
             <button aria-pressed={!driver} onClick={() => role(false)}>
-              Udhëtar
+              <span aria-hidden="true">♙ </span>Udhëtar
             </button>
             <button aria-pressed={driver} onClick={() => role(true)}>
-              Shofer
+              <span aria-hidden="true">◉ </span>Shofer
             </button>
           </div>
           <label>
@@ -640,6 +648,96 @@ function Student({ view, send }: { view: View; send: Send }) {
     </div>
   );
 }
+function Entry({ send }: { send: Send }) {
+  const [open, toggle] = useState(false);
+  return (
+    <>
+      <h2>Hyr në RideShare</h2>
+      <div className="rd-entry">
+        <a href="/signin?callbackUrl=%2Frideshare">
+          <i>GH</i>
+          <span>
+            Hyr me GitHub<small>Me llogarinë e lidhur në lëndë</small>
+          </span>
+          ↗
+        </a>
+        <a href="/check-in#week=15">
+          <i>@</i>
+          <span>
+            Hyr me emailin e regjistruar
+            <small>Konfirmo praninë me kodin 4-shifror</small>
+          </span>
+          ↗
+        </a>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => toggle(!open)}
+        >
+          <i>+</i>
+          <span>
+            Hyr me një emër të ri<small>Vizitor · Vetëm për këtë simulim</small>
+          </span>
+          {open ? "−" : "↓"}
+        </button>
+      </div>
+      {open && (
+        <form
+          className="rd-visit"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            send({
+              action: "visit",
+              guest: {
+                name: String(form.get("name")).trim(),
+                code: String(form.get("code")).trim(),
+                group: form.get("group") === "G2" ? "G2" : "G1",
+              },
+            });
+          }}
+        >
+          <label>
+            Emri në projektor
+            <input
+              autoComplete="off"
+              name="name"
+              placeholder="P.sh. Arta"
+              minLength={2}
+              maxLength={26}
+              required
+            />
+          </label>
+          <label>
+            Grupi
+            <select name="group">
+              <option>G1</option>
+              <option>G2</option>
+            </select>
+          </label>
+          <label>
+            Kodi RideShare nga projektori
+            <input
+              name="code"
+              required
+              pattern="[0-9]{8}"
+              maxLength={8}
+              inputMode="numeric"
+              placeholder="8 shifra"
+            />
+          </label>
+          <p>
+            Emri shfaqet me shenjën V. Kjo hyrje nuk regjistron prani ose pikë.
+          </p>
+          <button className="rd-main">Hyr si vizitor →</button>
+        </form>
+      )}
+      <a className="rd-preview" href="/rideshare/demo">
+        Shiko si funksionon · 60 sekonda ↗
+      </a>
+    </>
+  );
+}
 function Welcome({
   view,
   send,
@@ -655,36 +753,27 @@ function Welcome({
       <section className="rd-hero">
         <Road />
         <div>
-          <div className="rd-kicker">DEMO DAY · JAVA 15</div>
+          <div className="rd-kicker">JAVA 15 · G1 + G2</div>
           <h1>Drejt AAB-së</h1>
-          <p>Një klasë. Dy role. Një vend i lirë.</p>
+          <p>Ofro vende si Dritoni ose udhëto si Arta.</p>
         </div>
       </section>
       <section className="rd-panel">
-        {!view ? (
+        {!view && !teacher ? (
+          <Entry send={send} />
+        ) : !view ? (
           <>
-            <h2>{teacher ? "Hyr te projektori" : "Hyr në RideShare"}</h2>
+            <h2>Hyr te projektori</h2>
             <p>
-              {teacher
-                ? "Hyr si profesor për të hapur një raund dhe për të ndjekur rezervimet."
-                : "Ofro vende si Dritoni ose kërko një vend si Arta. Përdor profilin e lëndës që emri yt të shfaqet në klasë."}
+              Hyr si profesor për të hapur një raund dhe për të ndjekur
+              rezervimet.
             </p>
             <a
               className="rd-main"
-              href={
-                "/signin?callbackUrl=" +
-                encodeURIComponent(teacher ? "/staff/rideshare" : "/rideshare")
-              }
+              href="/signin?callbackUrl=%2Fstaff%2Frideshare"
             >
               Hyr me profilin e lëndës →
             </a>
-            {!teacher && (
-              <p>
-                Hyn me kodin e pranisë?{" "}
-                <a href="/check-in#week=15">Konfirmo praninë</a> dhe kthehu këtu
-                nga i njëjti shfletues.
-              </p>
-            )}
           </>
         ) : view.staff ? (
           <>
@@ -711,6 +800,9 @@ function Welcome({
               onClick={() => send({ action: "start", scope })}
             >
               Fillo raundin →
+            </button>
+            <button onClick={() => send({ action: "rehearse", scope: "both" })}>
+              Prova teknike · Vetëm vizitorë · 12 min
             </button>
           </>
         ) : (
@@ -749,6 +841,7 @@ export default function Ride() {
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
+      const started = performance.now();
       const response = await fetch("/api/ride", {
         cache: "no-store",
         signal: controller.signal,
@@ -775,6 +868,14 @@ export default function Ride() {
         warn(data.error);
         return;
       }
+      if (data.staff && data.round?.rehearsal && data.server) {
+        const received = performance.now();
+        data.round.sample = {
+          received,
+          rtt: received - started,
+          server: data.server,
+        };
+      }
       set(data);
       if (!cmd)
         warn((old) =>
@@ -800,7 +901,7 @@ export default function Ride() {
     async function poll() {
       await load();
       if (!done)
-        timer = setTimeout(poll, teacher ? 1600 : 2900 + Math.random() * 900);
+        timer = setTimeout(poll, teacher ? 1050 : 2900 + Math.random() * 900);
     }
     void poll();
     const refresh = () => void load();
@@ -826,8 +927,20 @@ export default function Ride() {
     return () => clearTimeout(timer);
   }, [deadline]);
   const send: Send = (cmd) => void load({ ...cmd, round: view?.round?.id });
-  if (view?.staff && view.round && cinema === view.round.id)
-    return <Cinema live={view.round} lost={lost} close={() => project("")} />;
+  if (
+    view?.staff &&
+    view.round &&
+    (view.round.rehearsal || cinema === view.round.id)
+  )
+    return (
+      <Cinema
+        live={view.round}
+        lost={lost}
+        close={() =>
+          view.round?.rehearsal ? send({ action: "stop" }) : project("")
+        }
+      />
+    );
   return (
     <main className="rd" id="permbajtja-kryesore">
       <header className="rd-nav">
@@ -847,6 +960,20 @@ export default function Ride() {
         </b>
         <a href={week}>← Java 15</a>
       </header>
+      {!teacher && !view?.staff && (
+        <aside className="rd-teacher">
+          <b>AL</b>
+          <div>
+            <strong>Prof. Arben Lila</strong>
+            <small>Programimi për Pajisje Mobile</small>
+          </div>
+          <em>
+            AAB
+            <br />
+            2026/27
+          </em>
+        </aside>
+      )}
       {error && (
         <p className="rd-error" role="alert">
           {error}{" "}

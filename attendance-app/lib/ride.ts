@@ -30,6 +30,9 @@ export type EventRow = {
 export type Round = {
   id: string;
   scope: Scope;
+  invite?: string;
+  sample?: { received: number; server: number; rtt: number };
+  rehearsal?: boolean;
   until: number;
   people: Person[];
   events: EventRow[];
@@ -45,6 +48,7 @@ export type State = Round & { members: Record<string, number> };
 export type Identity = { key: string; name: string; group: Group };
 export type Command = {
   action: string;
+  guest?: { name: string; code: string; group: Group };
   round?: string;
   scope?: Scope;
   capacity?: number;
@@ -59,6 +63,8 @@ export function play(state: State, user: Identity, cmd: Command, now: number) {
     throw new Rule("Raundi ka përfunduar. Rifresko faqen.");
   if (state.scope !== "both" && state.scope !== user.group)
     throw new Rule("Ky raund është për grupin tjetër.");
+  if (state.rehearsal && !user.key.startsWith("guest:"))
+    throw new Rule("Prova sintetike është e mbyllur për regjistrin.");
   const people = state.people;
   let me = people.find((p) => p.id === state.members[user.key]);
   const target = people.find((p) => p.id === cmd.target);
@@ -82,6 +88,14 @@ export function play(state: State, user: Identity, cmd: Command, now: number) {
     )
       throw new Rule("Zgjidh zonën dhe numrin e vendeve.");
     if (!me) {
+      if (
+        user.key.startsWith("guest:") &&
+        (people.length >= 180 ||
+          people.some((p) => p.name.toLowerCase() === user.name.toLowerCase()))
+      )
+        throw new Rule(
+          "Emri është në përdorim ose raundi është plot. Zgjidh një emër tjetër.",
+        );
       me = {
         id: people.length + 1,
         name: user.name,
@@ -157,8 +171,9 @@ export function project(
   const me = identity ? { name: identity.name, group: identity.group } : null;
   const empty = { staff, me, player: null, round: null };
   if (!state || state.until <= now) return empty;
-  const { members, people, events, ...meta } = state;
-  if (staff) return { ...empty, round: { ...meta, people, events } };
+  const { members, people, events, invite, ...meta } = state;
+  if (staff) return { ...empty, round: { ...meta, invite, people, events } };
+  if (state.rehearsal && !identity?.key.startsWith("guest:")) return empty;
   if (!identity || (state.scope !== "both" && state.scope !== identity.group))
     return empty;
   const player = members[identity.key] ?? null;
