@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { requireCurrentStaff, AuthorizationError } from "@/lib/auth/session";
 import { readRoster, saveMarks } from "@/lib/attendance/gradebook-server";
-import { limits } from "@/lib/attendance/gradebook";
+import { editLimits } from "@/lib/attendance/gradebook";
 import { getEnv } from "@/lib/env";
 import { loadGradedWork } from "@/lib/attendance/submissions";
 export const dynamic = "force-dynamic";
@@ -36,8 +36,9 @@ const schema = z
     version: z.number().int().nonnegative().max(2147483646),
     marks: z
       .array(z.number().min(0).max(40).multipleOf(0.01).nullable())
-      .length(4)
-      .refine((a) => a.every((v, i) => v === null || v <= limits[i])),
+      .min(4)
+      .max(5)
+      .refine((a) => a.every((v, i) => v === null || v <= editLimits[i])),
   })
   .strict();
 export async function POST(req: Request) {

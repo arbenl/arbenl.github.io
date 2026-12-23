@@ -75,6 +75,12 @@ export async function saveMarks(
     await tx.execute(
       sql`create table if not exists course_grade_entries (semester_id uuid not null references semesters(id),roster_id uuid not null references roster(id),revision integer not null,marks jsonb not null,editor uuid not null references users(id),created_at timestamptz not null default now(),primary key(semester_id,roster_id,revision))`,
     );
+    // Older clients only post four fields. Preserve any exercise override.
+    if(marks.length===4){
+      const [previous]=await tx.execute(sql`select marks from course_grade_entries where semester_id=${target.semester_id} and roster_id=${id} and revision=${version}`)
+      const lab=(previous?.marks as Values|undefined)?.[4]
+      if(lab!=null)marks=[...marks,lab]
+    }
     const inserted = await tx.execute(
       sql`insert into course_grade_entries(semester_id,roster_id,revision,marks,editor) select ${target.semester_id},${id},${version + 1},${JSON.stringify(marks)}::jsonb,${staff.userId} where (select coalesce(max(revision),0) from course_grade_entries where semester_id=${target.semester_id} and roster_id=${id})=${version} on conflict do nothing returning revision`,
     );

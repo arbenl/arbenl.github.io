@@ -40,6 +40,7 @@ export type Round = {
 };
 export type View = {
   staff: boolean;
+  limited?: boolean;
   me: { name: string; group: Group } | null;
   player: number | null;
   round: Round | null;
@@ -48,6 +49,7 @@ export type State = Round & { members: Record<string, number> };
 export type Identity = { key: string; name: string; group: Group };
 export type Command = {
   action: string;
+  registration?: { email: string; index: string; code: string };
   guest?: { name: string; code: string; group: Group };
   round?: string;
   scope?: Scope;

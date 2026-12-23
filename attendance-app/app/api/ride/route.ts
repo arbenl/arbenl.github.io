@@ -1,3 +1,7 @@
+import {
+  consumeLimit,
+  ClassroomRegistrationError,
+} from "@/lib/attendance/classroom-registration";
 import { randomInt } from "node:crypto";
 import { cookies } from "next/headers";
 import { encode, decode } from "next-auth/jwt";
@@ -130,11 +134,22 @@ const visitor = z.object({
     group: z.enum(["G1", "G2"]),
   }),
 });
+const emailEntry = z.object({
+  action: z.literal("email"),
+  registration: z.object({
+    email: z.string().trim().toLowerCase().email().max(254),
+    index: z.string().trim().min(1).max(100),
+    code: z.string().regex(/^[1-8]\d{7}$/),
+  }),
+});
 const pass = z.object({
   semester: z.string().uuid(),
   practice: z.boolean(),
   round: z.string().uuid(),
-  key: z.string().startsWith("guest:"),
+  key: z.union([
+    z.string().startsWith("guest:"),
+    z.string().startsWith("mail:"),
+  ]),
   name: z.string(),
   group: z.enum(["G1", "G2"]),
 });
@@ -151,33 +166,56 @@ async function guestRide(raw: unknown) {
     raw &&
     typeof raw === "object" &&
     "action" in raw &&
-    raw.action === "visit"
+    (raw.action === "visit" || raw.action === "email")
   ) {
-    const { guest } = visitor.parse(raw);
-    const practice = guest.code.startsWith("9");
+    const registration =
+      raw.action === "email" ? emailEntry.parse(raw).registration : null;
+    const guest = registration ? null : visitor.parse(raw).guest;
+    const code = registration?.code ?? guest!.code;
+    if (registration)
+      await consumeLimit(db, "ride_email", registration.email, 10);
+
+    const practice = code.startsWith("9");
     const [table] = await db.execute(
       sql`select to_regclass(${"public." + tableName(practice)}) is not null as ready`,
     );
     if (!table.ready) throw new Rule("Prit hapjen e raundit të RideShare.");
     const [row] = await db.execute(
-      sql`select semester,body from ${room(practice)} join semesters s on s.id=semester where s.status='active' and s.title=${CURRENT_COURSE.title} and expires>now() and body->>'invite'=${guest.code}`,
+      sql`select semester,body from ${room(practice)} join semesters s on s.id=semester where s.status='active' and s.title=${CURRENT_COURSE.title} and expires>now() and body->>'invite'=${code}`,
     );
     const state = row?.body as State | undefined;
-    if (
-      !state ||
-      state.until <= Date.now() ||
-      (state.scope !== "both" && state.scope !== guest.group)
-    )
-      throw new Rule("Kontrollo kodin e RideShare dhe grupin te projektori.");
-    const key =
-      saved?.success && saved.data.round === state.id
-        ? saved.data.key
-        : "guest:" + crypto.randomUUID();
-    const user = {
-      key,
-      name: guest.name.replace(/ +/g, " ") + " · V",
-      group: guest.group,
-    };
+    if (!state || state.until <= Date.now())
+      throw new Rule("Kontrollo kodin 8-shifror të RideShare në projektor.");
+    let user: Identity;
+    if (registration) {
+      const matches = await db.execute(
+        sql`select r.id,r.full_name,r.group_name from roster r where r.semester_id=${row.semester} and lower(trim(r.email))=${registration.email} and r.student_id=${registration.index} and r.group_name in ('G1','G2') and not exists(select 1 from staff f where f.user_id=r.user_id)`,
+      );
+      if (matches.length !== 1)
+        throw new Rule(
+          "Kontrollo emailin dhe indeksin si në regjistrin e lëndës.",
+        );
+      const student = matches[0];
+      user = {
+        key: "mail:" + String(student.id),
+        name: String(student.full_name),
+        group: student.group_name as Identity["group"],
+      };
+    } else {
+      const key =
+        saved?.success &&
+        saved.data.round === state.id &&
+        saved.data.key.startsWith("guest:")
+          ? saved.data.key
+          : "guest:" + crypto.randomUUID();
+      user = {
+        key,
+        name: guest!.name.replace(/ +/g, " ") + " · V",
+        group: guest!.group,
+      };
+    }
+    if (state.scope !== "both" && state.scope !== user.group)
+      throw new Rule("Raundi është për grupin tjetër.");
     const maxAge = Math.ceil((state.until - Date.now()) / 1000);
     const signed = await encode({
       ...auth,
@@ -228,16 +266,16 @@ async function handle(request: Request) {
       request.method === "POST"
         ? await request.json().catch(() => ({}))
         : undefined;
-    if (
-      (!id ||
-        id.authMethod === "classroom" ||
-        id.githubId !== process.env.PROFESSOR_GITHUB_ID) &&
-      (!id || raw?.action === "visit" || (await cookies()).has(cookie))
-    ) {
+    async function limitedRide() {
       const response = await guestRide(raw);
-      if (response) return response;
+      if (response) response.headers.set("X-Ride-Only", "1");
+      return response;
     }
-    if (!id) return reply({ error: "Hyr në portal për të vazhduar." }, 401);
+    if (!id)
+      return (
+        (await limitedRide()) ??
+        reply({ error: "Hyr në portal për të vazhduar." }, 401)
+      );
     const { db } = await import("@/lib/db/client");
     const staff =
       id.authMethod !== "classroom" &&
@@ -259,6 +297,13 @@ async function handle(request: Request) {
  and r.group_name in ('G1','G2') and not exists(select 1 from staff where user_id=u.id) and
  ${id.authMethod === "classroom" ? sql`r.id=${id.rosterId} and r.user_id=${id.userId} and r.semester_id=${id.semesterId} and lower(trim(r.email))=${id.email}` : sql`u.github_id=${id.githubId}`}`,
     );
+    if (result.length !== 1 && !staff) {
+      const limited = await limitedRide();
+      if (limited) return limited;
+    }
+    // A verified portal identity takes priority over an earlier RideShare-only visit.
+    if (result.length === 1 && (await cookies()).has(cookie))
+      (await cookies()).set(cookie, "", { path: "/api/ride", maxAge: 0 });
     if (result.length !== 1)
       return reply(
         {
@@ -355,6 +400,11 @@ async function handle(request: Request) {
     });
     return reply(view);
   } catch (error) {
+    if (error instanceof ClassroomRegistrationError)
+      return reply(
+        { error: "Shumë prova. Prit pak ose hyr si vizitor." },
+        error.status,
+      );
     if (error instanceof AuthorizationError)
       return reply({ error: "Hyr përsëri në portal." }, error.status);
     if (error instanceof z.ZodError)

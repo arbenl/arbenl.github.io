@@ -127,6 +127,7 @@ export default function StudentDashboard({
     );
   }
   function reason(j: number) {
+    if (j === 0 && d.manual?.[4]) return "Pikët e ushtrimeve janë caktuar nga profesori. Dorëzimet në GitHub shfaqen veçmas.";
     if (j === 0)
       return d.creditedWeeks === null
         ? notice
@@ -196,7 +197,7 @@ export default function StudentDashboard({
           <Tile icon={styles[j][0]} tone={styles[j][1]} />
           <span className="grow">
             <b>{labels[j]}</b>
-            {j === 3 && d.manual?.[2] && <small>Vlerësim nga profesori</small>}
+            {d.manual?.[j===0?4:j-1] && <small>Vlerësim nga profesori</small>}
             {val === null ? (
               <small>Deri në {caps[j]} pikë</small>
             ) : (
@@ -491,7 +492,7 @@ export default function StudentDashboard({
         {tab === 2 && (
           <section className="card section list">
             <h2>Detyrat sipas javëve</h2>
-            {ready && <p className="note">{count} të dorëzuara · {missing.length} pa dorëzuar. {d.creditedWeeks !== null && <>{d.creditedWeeks.length}/10 javë me pikë · {number(d.marks[0])}/30 pikë. {review.length>0 && "Hap dorëzimet për kontroll që të shohësh pse nuk janë llogaritur."}</>}</p>}
+            {ready && <p className="note">{count} të dorëzuara · {missing.length} pa dorëzuar. {d.creditedWeeks !== null && <>{d.creditedWeeks.length}/10 javë në GitHub · {number(d.marks[0])}/30 pikë. {review.length>0 && "Hap dorëzimet për kontroll që të shohësh pse nuk janë llogaritur."}</>}</p>}
             <div className="filters">
               {["Të gjitha", "Pa dorëzuar", "Të dorëzuara", "Për kontroll", "Me vlerësim", "Pa pikë"].map(
                 (f, k) => (

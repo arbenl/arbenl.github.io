@@ -1,5 +1,6 @@
 "use client";
 import { itinerary, hhmm, scheduleFor } from "@/lib/ride-timing";
+import MyScore from "./my-score";
 import Cinema from "./cinema";
 import { usePathname } from "next/navigation";
 import {
@@ -651,6 +652,7 @@ function Student({ view, send }: { view: View; send: Send }) {
 }
 function Entry({ send }: { send: Send }) {
   const [open, toggle] = useState(false);
+  const [mail, emailMode] = useState(false);
   return (
     <>
       <h2>Hyr në RideShare</h2>
@@ -662,18 +664,28 @@ function Entry({ send }: { send: Send }) {
           </span>
           ↗
         </a>
-        <a href="/check-in#week=15">
+        <button
+          type="button"
+          aria-expanded={mail}
+          onClick={() => {
+            toggle(false);
+            emailMode(!mail);
+          }}
+        >
           <i>@</i>
           <span>
             Hyr me emailin e regjistruar
-            <small>Konfirmo praninë me kodin 4-shifror</small>
+            <small>Edhe kur kodi i pranisë ka skaduar</small>
           </span>
-          ↗
-        </a>
+          {mail ? "−" : "↓"}
+        </button>
         <button
           type="button"
           aria-expanded={open}
-          onClick={() => toggle(!open)}
+          onClick={() => {
+            emailMode(false);
+            toggle(!open);
+          }}
         >
           <i>+</i>
           <span>
@@ -682,6 +694,60 @@ function Entry({ send }: { send: Send }) {
           {open ? "−" : "↓"}
         </button>
       </div>
+      {mail && (
+        <form
+          className="rd-visit"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget);
+            send({
+              action: "email",
+              registration: {
+                email: String(f.get("email")),
+                index: String(f.get("index")),
+                code: String(f.get("code")),
+              },
+            });
+          }}
+        >
+          <label>
+            Emaili i regjistruar
+            <input
+              required
+              type="email"
+              autoComplete="email"
+              name="email"
+              maxLength={254}
+            />
+          </label>
+          <label>
+            Indeksi si në regjistër
+            <input
+              required
+              name="index"
+              maxLength={100}
+              autoCapitalize="off"
+              spellCheck={false}
+            />
+          </label>
+          <label>
+            Kodi RideShare nga projektori
+            <input
+              required
+              name="code"
+              pattern="[0-9]{8}"
+              inputMode="numeric"
+              maxLength={8}
+              placeholder="8 shifra"
+            />
+          </label>
+          <p>
+            Vetëm për simulimin. Kodi i pranisë nuk kërkohet dhe prania nuk
+            ndryshon.
+          </p>
+          <button className="rd-main">Hyr në udhëtim →</button>
+        </form>
+      )}
       {open && (
         <form
           className="rd-visit"
@@ -873,7 +939,7 @@ export default function Ride() {
         offline(false);
         if (response.status === 401) {
           set(null);
-          warn("");
+          if (cmd) warn("Hyr përsëri në RideShare.");
           return;
         }
         if (!response.ok) {
@@ -890,7 +956,7 @@ export default function Ride() {
             server: data.server,
           };
         }
-        set(data);
+        set({ ...data, limited: response.headers.get("X-Ride-Only") === "1" });
         if (!cmd)
           warn((old) =>
             old.startsWith("Lidhja") || old.startsWith("Nuk u gjet një profil")
@@ -990,6 +1056,18 @@ export default function Ride() {
           </em>
         </aside>
       )}
+      {!teacher &&
+        view?.me &&
+        !view.staff &&
+        (view.limited ? (
+          <div className="rd-score">
+            <a href="/progress?view=piket">
+              Pikët e mia · Hyr në kartën e studentit ↗
+            </a>
+          </div>
+        ) : (
+          <MyScore key={view.me.name + view.me.group} />
+        ))}
       {error && (
         <p className="rd-error" role="alert">
           {error}{" "}

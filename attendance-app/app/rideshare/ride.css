@@ -857,3 +857,38 @@ body:has(.rd) .app-header {
     font-size: 23px;
   }
 }
+.rd-score {
+  max-width: 590px;
+  margin: 10px auto;
+  padding: 13px 16px;
+  border: 1px solid #b9e6d4;
+  border-radius: 16px;
+  background: #edfff5;
+  color: #11493e;
+  font-size: 15px;
+}
+.rd-score summary {
+  cursor: pointer;
+  font-weight: 700;
+  min-height: 25px;
+}
+.rd-score summary strong {
+  float: right;
+}
+.rd-grade {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  border-top: 1px solid #c6ebde;
+  padding: 10px 0;
+}
+.rd-score p {
+  font-size: 14px;
+  padding-bottom: 8px;
+}
+.rd .rd-entry button:nth-child(2) i {
+  color: #126150;
+  background: #cff4e5;
+  font-size: 23px;
+}

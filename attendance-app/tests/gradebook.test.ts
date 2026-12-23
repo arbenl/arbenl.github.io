@@ -106,3 +106,12 @@ it("flags similar indices without sharing submissions or points", () => {
   expect(rows.map(r => r.similarIndex)).toEqual([true, true, false]);
   expect(rows.map(r => r.lab)).toEqual([30, 0, null]);
 });
+
+it("overrides the lab total without changing GitHub weeks and restores it when cleared",()=>{
+  const original={...profile,manual:[8,9,7.5,38,null]}
+  const calculate=(lab:number|null)=>gradebook([{...original,manual:[8,9,7.5,38,lab]}],work).rows[0]
+  expect(calculate(0)).toMatchObject({githubLab:30,lab:0,total:62.5})
+  expect(calculate(26)).toMatchObject({githubLab:30,lab:26,total:88.5})
+  expect(calculate(null)).toMatchObject({lab:30,total:92.5})
+  expect(gradebook([{...original,accounts:[],manual:[10,10,10,40,30]}],null).rows[0]).toMatchObject({githubLab:null,lab:30,total:100,partial:false})
+})

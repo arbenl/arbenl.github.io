@@ -2,6 +2,7 @@ import { indexKey } from "./profile-keys";
 import type { AttendanceSummary } from "./gradebook-attendance";
 export const gradedWeeks = [2, 3, 4, 5, 6, 8, 9, 10, 12, 14];
 export const limits = [10, 10, 10, 40];
+export const editLimits = [...limits, 30];
 export const categories = [
   "Kolokviumi I",
   "Kolokviumi II",
@@ -48,8 +49,9 @@ export function gradebook(profiles: Profile[], work: Work[] | null) {
     const issues = weeks.get(p.id) ?? {};
     const verified =
       p.accounts.length > 0 && p.accounts.every((a) => owners.get(a) === p.id);
-    const lab =
+    const githubLab =
       work && verified ? gradedWeeks.filter((w) => issues[w]).length * 3 : null;
+    const lab = p.manual[4] ?? githubLab;
     const automatic = [
       p.tests[0] ?? null,
       p.tests[1] ?? null,
@@ -69,6 +71,7 @@ export function gradebook(profiles: Profile[], work: Work[] | null) {
       verified,
       issues,
       lab,
+      githubLab,
       points,
       total: lab === null && points.every((v) => v === null) ? null : total,
       partial,

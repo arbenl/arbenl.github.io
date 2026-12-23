@@ -6,7 +6,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import {
   gradebook,
   gradedWeeks,
-  limits,
+  limits,editLimits,
   categories,
   type Profile,
   type Work,
@@ -145,7 +145,7 @@ export default function Gradebook() {
         none(r),
         !r.login,
         r.lab === 0,
-        r.lab === 30,
+        r.githubLab === 30,
         rows.some((o) => o.id !== r.id && searchKey(o.name) === searchKey(r.name)),
         !r.verified,
         r.similarIndex,
@@ -177,7 +177,7 @@ export default function Gradebook() {
         "Vijueshmëria automatike /10",
         "Burimi i pikëve të vijueshmërisë",
         ...gradedWeeks.map((w) => "Java " + w + " (paraprake)"),
-        "Ushtrime (paraprake)",
+        "Ushtrime nga GitHub","Burimi i ushtrimeve","Ushtrime /30",
         ...categories,
         "Totali (paraprak)",
         "Gjendja",
@@ -199,9 +199,9 @@ export default function Gradebook() {
             ? "Automatik"
             : "Pa evidencë",
         ...gradedWeeks.map((w) =>
-          r.lab === null ? null : r.issues[w] ? 3 : 0,
+          r.githubLab === null ? null : r.issues[w] ? 3 : 0,
         ),
-        r.lab,
+        r.githubLab, r.manual[4]!=null?"Profesor":r.githubLab===null?"Pa të dhëna":"GitHub",r.lab,
         ...r.points,
         r.total,
         r.partial ? "I pjesshëm · paraprak" : "Paraprak",
@@ -223,22 +223,10 @@ export default function Gradebook() {
   async function save(form: HTMLFormElement) {
     if (!current || busy) return;
     const values = new FormData(form);
-    const marks: Values = limits.map((_, i) => {
-      const v = values.get(String(i));
-      if (i === 2) {
-        if (v === "" || v === null) return null;
-        // Saving another field must not freeze the attendance calculation.
-        if (
-          current.manual[i] == null &&
-          Number(v) === current.attendance?.suggested
-        )
-          return null;
-        return Number(v);
-      }
-      return v === "" || v === null || Number(v) === current.tests[i]
-        ? null
-        : Number(v);
-    });
+    const marks: Values = editLimits.map((_,i)=>{
+      const value=values.get(String(i))
+      return value==null||value===""?null:Number(value)
+    })
     setBusy(true);
     setError("");
     try {
@@ -373,7 +361,7 @@ export default function Gradebook() {
                 ? "Po lexohen dorëzimet…"
                 : work
                   ? "GitHub · " + unmatched + " llogari dorëzuesish pa lidhje me këtë regjistër."
-                  : "GitHub nuk u lexua. Ushtrimet mbeten pa vlerësim."}{" "}
+                  : "GitHub nuk u lexua. Korrigjimet e profesorit mbeten në fuqi."}{" "}
               {notice}
             </p>
             {!work && !loading && (
@@ -451,7 +439,7 @@ export default function Gradebook() {
                         </small>
                       </th>
                       <td data-label="Ushtrime /30">
-                        {!r.verified ? (
+                        {r.manual[4]!=null?<strong>{r.lab} / 30 <small>Profesor</small></strong>:!r.verified ? (
                           "Për verifikim"
                         ) : r.lab === null ? (
                           "—"
@@ -571,17 +559,19 @@ export default function Gradebook() {
               </details>
             )}
             <div className={st.fields}>
-              {categories.map((name, i) => (
+              {[...categories,"Ushtrime"].map((name, i) => (
                 <label key={name}>
-                  {name} / {limits[i]}
+                  {name} / {editLimits[i]}
                   <input
                     name={String(i)}
                     type="number"
                     min={0}
-                    max={limits[i]}
+                    max={editLimits[i]}
                     step=".01"
-                    defaultValue={current.points[i] ?? ""}
+                    defaultValue={current.manual[i] ?? ""}
+                    placeholder={String(show(i===4?current.githubLab:current.points[i]))}
                   />
+                  {i===4&&<small>Nga GitHub · {show(current.githubLab)} / 30</small>}
                   {i === 2 && current.attendance && (
                     <small>
                       Nga prania · {show(current.attendance.suggested)} / 10
@@ -594,9 +584,7 @@ export default function Gradebook() {
               ))}
             </div>
             <p>
-              Fusha bosh heq korrigjimin dhe rikthen llogaritjen automatike për
-              vijueshmërinë ose rezultatin origjinal të kollokviumit. Zero ruhet
-              si pikë.
+              Shkruaj vetëm pikët që do të ndryshosh. Fusha bosh rikthen vlerën automatike ose heq vlerësimin e prezantimit. Zero ruhet si pikë. Evidenca origjinale ruhet.
             </p>
             {error && <p role="alert">{error}</p>}
             <div className={st.tools}>
@@ -611,8 +599,8 @@ export default function Gradebook() {
                 {busy ? "Po ruhet…" : "Ruaj pikët"}
               </button>
             </div>
-            <h3>Ushtrimet · {show(current.lab)} / 30</h3>
-            {current.lab === null ? (
+            <h3>Dorëzimet në GitHub · {show(current.githubLab)} / 30</h3>
+            {current.githubLab === null ? (
               <p>
                 {current.verified
                   ? "Dorëzimet nuk janë ngarkuar."

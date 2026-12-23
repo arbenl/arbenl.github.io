@@ -68,7 +68,7 @@ export function studentDashboard(
       ...w,
       title: schedule.weeks[w.week - 1].title,
       graded: gradedWeeks.includes(w.week),
-      credited: row.lab === null ? null : !!row.issues[w.week],
+      credited: row.githubLab === null ? null : !!row.issues[w.week],
     }))
     .reverse();
   const focus = nextWeek ?? null;
@@ -96,7 +96,7 @@ export function studentDashboard(
     partial: row.partial || !manual,
     testsAvailable: card.tests !== null,
     creditedWeeks:
-      row.lab === null ? null : gradedWeeks.filter((w) => row.issues[w]),
+      row.githubLab === null ? null : gradedWeeks.filter((w) => row.issues[w]),
   };
 }
 export type Dashboard = ReturnType<typeof studentDashboard>;
