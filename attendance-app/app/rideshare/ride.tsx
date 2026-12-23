@@ -1,4 +1,5 @@
 "use client";
+import Cinema from "./cinema";
 import { usePathname } from "next/navigation";
 import {
   useState,
@@ -197,7 +198,15 @@ function Lane({
     </section>
   );
 }
-function Board({ round: r, send }: { round: Round; send: Send }) {
+function Board({
+  round: r,
+  send,
+  showCinema,
+}: {
+  round: Round;
+  send: Send;
+  showCinema: () => void;
+}) {
   const [filter, setFilter] = useState<Scope>("both"),
     [tick, setTick] = useState(0),
     [search, setSearch] = useState("");
@@ -305,15 +314,7 @@ function Board({ round: r, send }: { round: Round; send: Send }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <button
-          onClick={() =>
-            document.fullscreenElement
-              ? void document.exitFullscreen()
-              : void document.documentElement.requestFullscreen?.()
-          }
-        >
-          ⛶ Projektor
-        </button>
+        <button onClick={showCinema}>⛶ Projektor · Në lëvizje</button>
         <button
           className="rd-stop"
           onClick={() => {
@@ -678,6 +679,9 @@ function Welcome({
         ) : view.staff ? (
           <>
             <h2>Hap eksperimentin</h2>
+            <a href="/rideshare/demo">
+              Provo animacionin · 10 shoferë dhe 30 udhëtarë →
+            </a>
             <p>
               Zgjidh grupin që do të marrë pjesë. Projekto këtë faqe në klasë.
               Studentët hapin Javën 15 dhe zgjedhin RideShare.
@@ -710,6 +714,8 @@ function Welcome({
   );
 }
 export default function Ride() {
+  const [cinema, project] = useState("");
+
   const [view, set] = useState<View | null | undefined>(undefined),
     [busy, work] = useState(false),
     [error, warn] = useState(""),
@@ -805,6 +811,8 @@ export default function Ride() {
     return () => clearTimeout(timer);
   }, [deadline]);
   const send: Send = (cmd) => void load({ ...cmd, round: view?.round?.id });
+  if (view?.staff && view.round && cinema === view.round.id)
+    return <Cinema live={view.round} lost={lost} close={() => project("")} />;
   return (
     <main className="rd" id="permbajtja-kryesore">
       <header className="rd-nav">
@@ -855,7 +863,11 @@ export default function Ride() {
         ) : !view?.round ? (
           <Welcome view={view} send={send} teacher={teacher} />
         ) : view.staff ? (
-          <Board round={view.round} send={send} />
+          <Board
+            round={view.round}
+            send={send}
+            showCinema={() => project(view.round!.id)}
+          />
         ) : (
           <Student key={view.round.id} view={view} send={send} />
         )}
