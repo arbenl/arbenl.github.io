@@ -49,7 +49,7 @@ const item = (icon, title, caption, url, tone = "") =>
   `<a class="row" href="${esc(url)}"><span class="icon ${tone}">${i(icon)}</span><span><b>${esc(title)}</b><small>${esc(caption)}</small></span>${i("go")}</a>`;
 const action = (icon, text, url, primary = false) =>
   `<a class="btn${primary ? " primary" : ""}" href="${esc(url)}">${i(icon)}${text}</a>`;
-const classroom = "https://aab-rideshare-classroom.vercel.app/staff";
+const classroom = "https://aab-mobile-attendance.vercel.app/staff/rideshare";
 const repo =
   "https://github.com/arbenl/arbenl-mobile-assignments-2026-2027/issues";
 const teacherTools =

@@ -38,7 +38,7 @@ for(const year of ['2026-2027','2025-2026']) {
 }
 const plan=JSON.parse(await readFile('grading/course-plan.json','utf8'));
 const manifest=JSON.parse(await readFile('materials/manifest.json','utf8'));
-const classroomSection=`<section class="notice" id="rideshare-klasa" data-classroom-access><p class="eyebrow">Java 15 · Demo Day</p><h2>RideShare me tërë klasën</h2><p>Në javën e fundit hyjmë nga telefonat: disa si shoferë, të tjerët si udhëtarë. Ofrojmë vende drejt AAB, dërgojmë kërkesa dhe shohim konfirmimet.</p><p data-classroom-status role="status" aria-live="polite">Hapet në Javën 15 · 24 dhjetor 2026, ora 16:30.</p><div class="actions" data-classroom-launch></div><p><a href="/profesor.html#mobile-2026-2027">Hyrja e profesorit</a></p></section><script type="module" src="/assets/mobile-classroom.js?v=20261116"></script>`;
+const classroomSection=`<section class="notice" id="rideshare-klasa" data-classroom-access><p class="eyebrow">Java 15 · Demo Day</p><h2>RideShare me tërë klasën</h2><p>Ofro vende, kërko një udhëtim ose ndiq rezervimet në projektor. Profesori hap raundin për G1, G2 ose të dy grupet.</p><div class="actions"><a class="button" href="/lendet/2026-2027/mobile/java-15/#ride15-title">Java 15 · Hap RideShare</a><a class="button secondary" href="https://aab-mobile-attendance.vercel.app/staff/rideshare">Profesori · Projektori</a></div></section>`;
 const week12Published=JSON.parse(await readFile('materials/week-12/publication.json','utf8')).published;
 const week12=mobile+'java-12/';
 const weekContent=w=>a(mobile+'java-'+String(w.week).padStart(2,'0')+'/',w.week===12&&!week12Published?'Java 12 · Së shpejti':`Hap javën ${w.week} →`);

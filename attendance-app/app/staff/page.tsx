@@ -39,7 +39,7 @@ export default async function StaffPage({ searchParams }: {
           <a className="admin-link" href="/staff/oret">Hap kodin e pranisë</a>
           <a className="secondary-link" href="/staff/prania">Të pranishmit · Printo listën</a>
           <Link className="secondary-link" href="/staff/piket?prezantimet=1">Prezantimet e vlerësuara</Link>
-          <a className="secondary-link" href="https://aab-rideshare-classroom.vercel.app/staff">RideShare</a>
+          <a className="secondary-link" href="https://aab-mobile-attendance.vercel.app/staff/rideshare">RideShare</a>
         </nav>
       </header>
       <StaffWorkspace initialNow={new Date().toISOString()} initialSessionId={sessionId} />

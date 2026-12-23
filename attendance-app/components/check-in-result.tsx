@@ -278,7 +278,7 @@ export function CheckInResult() {
   return (
     <div className="check-in-success" role="status">
       <span aria-hidden="true" className="success-mark">✓</span>
-      <h2>Vijueshmëria u konfirmua</h2><p><a className="admin-link" href="/progress">Hap kartën time →</a></p>
+      <h2>Vijueshmëria u konfirmua</h2>{week===15&&<p><a className="admin-link" href="/rideshare">Java 15 · Hyr në RideShare →</a></p>}<p><a className="admin-link" href="/progress">Hap kartën time →</a></p>
       <p>{view.result.sessionTitle}</p>
       <p>
         {view.result.duplicate ? "Check-in-i ishte regjistruar më parë." : "Check-in-i u regjistrua."}

@@ -33,6 +33,7 @@ export function StaffWorkspace({initialNow,initialSessionId}: {initialNow:string
           {focus.lectureUrl && <a className="secondary-link" href={site + focus.lectureUrl}>Ligjërata</a>}
           {focus.labUrl && <a className="secondary-link" href={site + focus.labUrl}>Udhëzuesi</a>}
           {focus.labUrl && <a className="secondary-link" href={site+focus.weekUrl+"prezantimi-ushtrimeve.html"}>Ushtrimet në projektor</a>}
+          {focus.week===15 && <a className="admin-link" href="/staff/rideshare">RideShare · Projektori</a>}
           {focus.week===14 && <a className="secondary-link" href={site+focus.weekUrl+"demo.html"}>Demonstrimi</a>}
           {focus.week === 12 && <Link className="admin-link" href="/staff/colloquium?test=2">Kolokviumi II · Grupet dhe fillimi</Link>}
           {focus.week === 7 && <Link className="admin-link" href="/staff/colloquium">Kolokviumi I · Grupet dhe fillimi</Link>}
