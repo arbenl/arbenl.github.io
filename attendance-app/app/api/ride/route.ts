@@ -21,6 +21,7 @@ import {
   type Command,
 } from "@/lib/ride";
 export const dynamic = "force-dynamic";
+export const preferredRegion = "fra1";
 const schema = z
   .object({
     action: z.enum([
