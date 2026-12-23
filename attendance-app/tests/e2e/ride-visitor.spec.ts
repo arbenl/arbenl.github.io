@@ -47,10 +47,13 @@ test("RideShare invitation accepts visitors only for the selected round", async 
     }).then((r) => r.status),
   );
 
-  await page.goto("/staff/rideshare");
-  await page.getByText(/Prova teknike/).click();
+  await post(staff, { action: "start", scope: "both" });
+  const original = (await view(staff)).round!.id;
+  await page.goto("/staff/rideshare/test");
+  await page.getByRole("button", { name: /Prova teknike/ }).click();
   const code = (await page.getByText(/Kodi RideShare ·/).innerText()).slice(-8);
-  const round = (await view(staff)).round!.id;
+  const round = (await (await staff.get("/api/ride?practice=1")).json()).round
+    .id;
   const guest = await browser.newPage({
     baseURL,
     viewport: { width: 390, height: 844 },
@@ -66,7 +69,10 @@ test("RideShare invitation accepts visitors only for the selected round", async 
   await expect(guest.getByText("3 nga 3 të lira")).toBeVisible();
   expect((await view(guest.request)).round).not.toHaveProperty("invite");
   await post(guest.request, { action: "stop", round }, 403);
-  await post(staff, { action: "stop", round });
+  await page.getByText("Mbyll provën").click();
+  await expect(page.getByText(/Prova teknike ·/)).toBeVisible();
+  expect((await view(staff)).round!.id).toBe(original);
+  await post(staff, { action: "stop", round: original });
   expect((await guest.request.get("/api/ride")).status()).toBe(401);
   await guest.close();
   await staff.dispose();

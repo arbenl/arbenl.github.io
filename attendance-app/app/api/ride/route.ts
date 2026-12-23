@@ -60,14 +60,17 @@ type Ticket = {
   resolve: (v: View) => void;
   reject: (e: unknown) => void;
 };
+const tableName = (practice: boolean) =>
+  practice ? "ride15_rehearsals" : "ride15_rounds";
+const room = (practice: boolean) => sql.identifier(tableName(practice));
 const batches = new Map<string, Ticket[]>();
-async function flush(db: DB, semester: string) {
-  const queue = batches.get(semester)!;
-  batches.delete(semester);
+async function flush(db: DB, semester: string, practice: boolean) {
+  const queue = batches.get(semester + practice)!;
+  batches.delete(semester + practice);
   try {
     const results = await db.transaction(async (tx) => {
       const [record] = await tx.execute(
-        sql`select body from ride15_rounds where semester=${semester} for update`,
+        sql`select body from ${room(practice)} where semester=${semester} for update`,
       );
       const state = record?.body as State | null;
       if (!state) throw new Rule("Raundi ka përfunduar.");
@@ -83,7 +86,7 @@ async function flush(db: DB, semester: string) {
       });
       if (before !== state.version)
         await tx.execute(
-          sql`update ride15_rounds set body=${JSON.stringify(state)}::jsonb where semester=${semester}`,
+          sql`update ${room(practice)} set body=${JSON.stringify(state)}::jsonb where semester=${semester}`,
         );
       return { state, errors };
     });
@@ -96,14 +99,20 @@ async function flush(db: DB, semester: string) {
     queue.forEach(({ reject }) => reject(error));
   }
 }
-function submit(db: DB, semester: string, user: Identity, cmd: Command) {
+function submit(
+  db: DB,
+  semester: string,
+  user: Identity,
+  cmd: Command,
+  practice = false,
+) {
   return new Promise<View>((resolve, reject) => {
     const ticket = { resolve, reject, user, cmd };
-    const batch = batches.get(semester);
+    const batch = batches.get(semester + practice);
     if (batch) batch.push(ticket);
     else {
-      batches.set(semester, [ticket]);
-      setTimeout(() => void flush(db, semester), 18);
+      batches.set(semester + practice, [ticket]);
+      setTimeout(() => void flush(db, semester, practice), 18);
     }
   });
 }
@@ -122,6 +131,7 @@ const visitor = z.object({
 });
 const pass = z.object({
   semester: z.string().uuid(),
+  practice: z.boolean(),
   round: z.string().uuid(),
   key: z.string().startsWith("guest:"),
   name: z.string(),
@@ -143,12 +153,13 @@ async function guestRide(raw: unknown) {
     raw.action === "visit"
   ) {
     const { guest } = visitor.parse(raw);
+    const practice = guest.code.startsWith("9");
     const [table] = await db.execute(
-      sql`select to_regclass('public.ride15_rounds') is not null as ready`,
+      sql`select to_regclass(${"public." + tableName(practice)}) is not null as ready`,
     );
     if (!table.ready) throw new Rule("Prit hapjen e raundit të RideShare.");
     const [row] = await db.execute(
-      sql`select semester,body from ride15_rounds join semesters s on s.id=semester where s.status='active' and s.title=${CURRENT_COURSE.title} and expires>now() and body->>'invite'=${guest.code}`,
+      sql`select semester,body from ${room(practice)} join semesters s on s.id=semester where s.status='active' and s.title=${CURRENT_COURSE.title} and expires>now() and body->>'invite'=${guest.code}`,
     );
     const state = row?.body as State | undefined;
     if (
@@ -169,7 +180,12 @@ async function guestRide(raw: unknown) {
     const maxAge = Math.ceil((state.until - Date.now()) / 1000);
     const signed = await encode({
       ...auth,
-      token: { ...user, semester: String(row.semester), round: state.id },
+      token: {
+        ...user,
+        practice,
+        semester: String(row.semester),
+        round: state.id,
+      },
       maxAge,
     });
     jar.set(cookie, signed, {
@@ -190,10 +206,10 @@ async function guestRide(raw: unknown) {
       cmd.round !== user.round
     )
       return reply({ error: "Raundi nuk përputhet." }, 403);
-    return reply(await submit(db, user.semester, user, cmd));
+    return reply(await submit(db, user.semester, user, cmd, user.practice));
   }
   const [row] = await db.execute(
-    sql`select body from ride15_rounds where semester=${user.semester} and expires>now()`,
+    sql`select body from ${room(user.practice)} where semester=${user.semester} and expires>now()`,
   );
   const state = row?.body as State | undefined;
   if (!state || state.id !== user.round || state.until <= Date.now()) {
@@ -202,7 +218,7 @@ async function guestRide(raw: unknown) {
   }
   return reply(project(state, user, false, Date.now()));
 }
-let initialized = false;
+const initialized = new Set<boolean>();
 async function handle(request: Request) {
   try {
     const session = await getCurrentSession();
@@ -226,6 +242,13 @@ async function handle(request: Request) {
       id.authMethod !== "classroom" &&
       id.githubId === process.env.PROFESSOR_GITHUB_ID;
     if (staff) await requireStaff(session);
+    const practice = new URL(request.url).searchParams.get("practice") === "1";
+    if (
+      (practice && !staff) ||
+      (raw?.action === "rehearse" && !practice) ||
+      (raw?.action === "start" && practice)
+    )
+      return reply({ error: "Zgjidh raundin përkatës." }, 403);
     const result = await db.execute(
       staff
         ? sql`select id as semester from semesters where status='active' and title=${CURRENT_COURSE.title}`
@@ -255,26 +278,26 @@ async function handle(request: Request) {
     const cmd = request.method === "POST" ? schema.parse(raw) : null;
     if (cmd && staff !== ["start", "rehearse", "stop"].includes(cmd.action))
       return reply({ error: "Veprim i palejuar." }, 403);
-    if (!initialized) {
+    if (!initialized.has(practice)) {
       if ((cmd?.action === "start" || cmd?.action === "rehearse") && staff) {
         await db.execute(
-          sql`create table if not exists ride15_rounds(semester uuid primary key references semesters(id) on delete cascade, body jsonb, expires timestamptz)`,
+          sql`create table if not exists ${room(practice)}(semester uuid primary key references semesters(id) on delete cascade, body jsonb, expires timestamptz)`,
         );
       } else {
         const [table] = await db.execute(
-          sql`select to_regclass('public.ride15_rounds') is not null as ready`,
+          sql`select to_regclass(${"public." + tableName(practice)}) is not null as ready`,
         );
         if (!table.ready) return reply(project(null, user, staff, Date.now()));
       }
-      initialized = true;
+      initialized.add(practice);
     }
     if (!cmd) {
       const [rec] = await db.execute(
-        sql`select body,expires<=now() as expired from ride15_rounds where semester=${semester}`,
+        sql`select body,expires<=now() as expired from ${room(practice)} where semester=${semester}`,
       );
       if (rec?.expired) {
         await db.execute(
-          sql`delete from ride15_rounds where semester=${semester} and expires<=now()`,
+          sql`delete from ${room(practice)} where semester=${semester} and expires<=now()`,
         );
         return reply(project(null, user, staff, Date.now()));
       }
@@ -294,10 +317,10 @@ async function handle(request: Request) {
     const view = await db.transaction(async (tx) => {
       if (cmd.action === "start" || cmd.action === "rehearse")
         await tx.execute(
-          sql`insert into ride15_rounds(semester) values(${semester}) on conflict do nothing`,
+          sql`insert into ${room(practice)}(semester) values(${semester}) on conflict do nothing`,
         );
       const [rec] = await tx.execute(
-        sql`select body from ride15_rounds where semester=${semester} for update`,
+        sql`select body from ${room(practice)} where semester=${semester} for update`,
       );
       const now = Date.now();
       let state = rec?.body as State | null;
@@ -308,7 +331,11 @@ async function handle(request: Request) {
           id: crypto.randomUUID(),
           version: 1,
           scope: cmd.scope ?? "both",
-          invite: String(randomInt(10000000, 100000000)),
+          invite: String(
+            practice
+              ? randomInt(90000000, 100000000)
+              : randomInt(10000000, 90000000),
+          ),
           rehearsal: cmd.action === "rehearse",
           until: now + (cmd.action === "rehearse" ? 12 : 90) * 60 * 1000,
           people: [],
@@ -321,7 +348,7 @@ async function handle(request: Request) {
         if (cmd.action === "stop") state = null;
       }
       await tx.execute(
-        sql`update ride15_rounds set body=${state ? JSON.stringify(state) : null}::jsonb,expires=${state ? new Date(state.until).toISOString() : null}::timestamptz where semester=${semester}`,
+        sql`update ${room(practice)} set body=${state ? JSON.stringify(state) : null}::jsonb,expires=${state ? new Date(state.until).toISOString() : null}::timestamptz where semester=${semester}`,
       );
       return project(state, user, staff, now);
     });

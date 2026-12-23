@@ -748,6 +748,7 @@ function Welcome({
   teacher: boolean;
 }) {
   const [scope, pick] = useState<Scope>("both");
+  const practice = usePathname() === "/staff/rideshare/test";
   return (
     <div className="rd-welcome">
       <section className="rd-hero">
@@ -775,6 +776,15 @@ function Welcome({
               Hyr me profilin e lëndës →
             </a>
           </>
+        ) : view.staff && practice ? (
+          <>
+            <h2>Prova teknike e RideShare</h2>
+            <p>Ky mjedis është i ndarë nga raundi i klasës.</p>{" "}
+            <button onClick={() => send({ action: "rehearse", scope: "both" })}>
+              Prova teknike · Vetëm vizitorë · 12 min
+            </button>
+            <a href="/staff/rideshare">Kthehu te klasa</a>
+          </>
         ) : view.staff ? (
           <>
             <h2>Hap eksperimentin</h2>
@@ -801,9 +811,7 @@ function Welcome({
             >
               Fillo raundin →
             </button>
-            <button onClick={() => send({ action: "rehearse", scope: "both" })}>
-              Prova teknike · Vetëm vizitorë · 12 min
-            </button>
+            <a href="/staff/rideshare/test">Provo ngarkesën veçmas →</a>
           </>
         ) : (
           <>
@@ -827,74 +835,81 @@ export default function Ride() {
     [busy, work] = useState(false),
     [error, warn] = useState(""),
     [lost, offline] = useState(false);
+  const practice = usePathname() === "/staff/rideshare/test";
   const teacher = usePathname().startsWith("/staff/");
   const busyRef = useRef(false),
     seq = useRef(0);
-  const load = useCallback(async (cmd?: Command) => {
-    if (busyRef.current || (!cmd && document.hidden)) return;
-    if (cmd) {
-      busyRef.current = true;
-      work(true);
-      warn("");
-    }
-    const key = ++seq.current;
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-      const started = performance.now();
-      const response = await fetch("/api/ride", {
-        cache: "no-store",
-        signal: controller.signal,
-        ...(cmd
-          ? {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(cmd),
-            }
-          : {}),
-      });
-      const data = await response.json();
-      clearTimeout(timeout);
-      if (key !== seq.current) return;
-      offline(false);
-      if (response.status === 401) {
-        set(null);
-        warn("");
-        return;
-      }
-      if (!response.ok) {
-        if (response.status === 403) set(null);
-        if (response.status >= 500) offline(true);
-        warn(data.error);
-        return;
-      }
-      if (data.staff && data.round?.rehearsal && data.server) {
-        const received = performance.now();
-        data.round.sample = {
-          received,
-          rtt: received - started,
-          server: data.server,
-        };
-      }
-      set(data);
-      if (!cmd)
-        warn((old) =>
-          old.startsWith("Lidhja") || old.startsWith("Nuk u gjet një profil")
-            ? ""
-            : old,
-        );
-    } catch {
-      if (key === seq.current) {
-        offline(true);
-        warn("Lidhja u ndërpre. Po provojmë përsëri…");
-      }
-    } finally {
+  const load = useCallback(
+    async (cmd?: Command) => {
+      if (busyRef.current || (!cmd && document.hidden)) return;
       if (cmd) {
-        busyRef.current = false;
-        work(false);
+        busyRef.current = true;
+        work(true);
+        warn("");
       }
-    }
-  }, []);
+      const key = ++seq.current;
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        const started = performance.now();
+        const response = await fetch(
+          practice ? "/api/ride?practice=1" : "/api/ride",
+          {
+            cache: "no-store",
+            signal: controller.signal,
+            ...(cmd
+              ? {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify(cmd),
+                }
+              : {}),
+          },
+        );
+        const data = await response.json();
+        clearTimeout(timeout);
+        if (key !== seq.current) return;
+        offline(false);
+        if (response.status === 401) {
+          set(null);
+          warn("");
+          return;
+        }
+        if (!response.ok) {
+          if (response.status === 403) set(null);
+          if (response.status >= 500) offline(true);
+          warn(data.error);
+          return;
+        }
+        if (data.staff && data.round?.rehearsal && data.server) {
+          const received = performance.now();
+          data.round.sample = {
+            received,
+            rtt: received - started,
+            server: data.server,
+          };
+        }
+        set(data);
+        if (!cmd)
+          warn((old) =>
+            old.startsWith("Lidhja") || old.startsWith("Nuk u gjet një profil")
+              ? ""
+              : old,
+          );
+      } catch {
+        if (key === seq.current) {
+          offline(true);
+          warn("Lidhja u ndërpre. Po provojmë përsëri…");
+        }
+      } finally {
+        if (cmd) {
+          busyRef.current = false;
+          work(false);
+        }
+      }
+    },
+    [practice],
+  );
   useEffect(() => {
     let done = false,
       timer: ReturnType<typeof setTimeout>;
