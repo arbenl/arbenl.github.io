@@ -1,10 +1,16 @@
 "use client";
-import { useState, useEffect, type CSSProperties } from "react";
+import {
+  useSyncExternalStore,
+  useState,
+  useEffect,
+  type CSSProperties,
+} from "react";
 import { areas, seats, type Round } from "@/lib/ride";
 import { demoAt, stages } from "./scenario";
 import "./cinema.css";
 import { hhmm, scheduleFor } from "@/lib/ride-timing";
 
+const subscribe = () => () => {};
 function Car({ number: n, progress }: { number: number; progress: number }) {
   return (
     <div className="rs-track" data-arrived={progress === 1}>
@@ -57,6 +63,12 @@ export default function Cinema({
   lost?: boolean;
   roster?: { name: string; group: "G1" | "G2" }[];
 }) {
+  // Don't present server-rendered controls as interactive before hydration.
+  const interactive = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
   const [clock, setClock] = useState(0),
     [paused, pause] = useState(false),
     [trip, depart] = useState<Round | null>(null);
@@ -125,6 +137,12 @@ export default function Cinema({
     setClock(t);
     pause(false);
   };
+  if (!interactive)
+    return (
+      <main className="rs-cinema">
+        <strong role="status">RideShare · Duke përgatitur projektorin…</strong>
+      </main>
+    );
   const phase = stages.filter((s) => s[0] <= clock).length - 1;
   return (
     <main className="rs-cinema" style={{ "--rows": rows } as CSSProperties}>
