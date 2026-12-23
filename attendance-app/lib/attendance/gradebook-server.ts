@@ -1,3 +1,5 @@
+import {gradebook} from "./gradebook";
+import {loadGradedWork} from "./submissions";
 import { summarizeAttendance, type SessionEvidence } from "./gradebook-attendance";
 import { sql } from "drizzle-orm";
 import { CURRENT_COURSE } from "./current-course";
@@ -6,6 +8,17 @@ import type { Profile, Values } from "./gradebook";
 import type { StaffIdentity } from "../auth/session";
 const database = async () => (await import("../db/client")).db;
 export async function readRoster(staff: StaffIdentity) {
+  return courseProfiles(staff.githubId);
+}
+export async function verifiedEmailMarks(id:string, email:string) {
+ const db=await database()
+ const matches=await db.execute(sql`select r.id from roster r join semesters s on s.id=r.semester_id where r.id=${id} and s.title=${CURRENT_COURSE.title} and s.status='active' and lower(trim(r.email))=${email} and r.group_name in ('G1','G2') and not exists(select 1 from staff f where f.user_id=r.user_id)`)
+ if(matches.length!==1)return null
+ const [profiles,work]=await Promise.all([courseProfiles(process.env.PROFESSOR_GITHUB_ID!),loadGradedWork().catch(()=>null)])
+ const row=gradebook(profiles,work).rows.find(r=>r.id===id)
+ return row?{marks:[row.lab,...row.points],total:row.total,partial:row.partial}:null
+}
+async function courseProfiles(professorId:string) {
   const db = await database();
   const semesters = await db.execute(
     sql`select id from semesters where title=${CURRENT_COURSE.title} and status='active'`,
@@ -14,7 +27,7 @@ export async function readRoster(staff: StaffIdentity) {
   const semester = String(semesters[0].id);
   const profiles =
     await db.execute(sql`select r.id,r.full_name,r.group_name,r.student_id,u.github_id,u.github_username
- from roster r left join users u on u.id=r.user_id where r.semester_id=${semester} and (u.github_id is null or u.github_id<>${staff.githubId}) order by r.full_name,r.id`);
+ from roster r left join users u on u.id=r.user_id where r.semester_id=${semester} and (u.github_id is null or u.github_id<>${professorId}) order by r.full_name,r.id`);
   const attendance = await db.execute(sql`
     select c.week_number as week, c.kind, c.group_name as "group",
            a.roster_id as "rosterId", a.status

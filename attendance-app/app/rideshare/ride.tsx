@@ -1,5 +1,6 @@
 "use client";
 import { itinerary, hhmm, scheduleFor } from "@/lib/ride-timing";
+import EmailPoints from "./email-points";
 import MyScore from "./my-score";
 import Cinema from "./cinema";
 import { usePathname } from "next/navigation";
@@ -1057,14 +1058,10 @@ export default function Ride() {
         </aside>
       )}
       {!teacher &&
-        view?.me &&
-        !view.staff &&
-        (view.limited ? (
-          <div className="rd-score">
-            <a href="/progress?view=piket">
-              Pikët e mia · Hyr në kartën e studentit ↗
-            </a>
-          </div>
+        view !== undefined &&
+        !view?.staff &&
+        (!view?.me || view.limited ? (
+          <EmailPoints />
         ) : (
           <MyScore key={view.me.name + view.me.group} />
         ))}

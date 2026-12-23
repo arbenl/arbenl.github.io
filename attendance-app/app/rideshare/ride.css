@@ -892,3 +892,19 @@ body:has(.rd) .app-header {
   background: #cff4e5;
   font-size: 23px;
 }
+.rd-score .rd-visit {
+  margin-top: 12px;
+  background: white;
+}
+.rd-score label {
+  display: grid;
+  gap: 5px;
+  font-weight: 650;
+}
+.rd-score input {
+  width: 100%;
+  min-width: 0;
+}
+.rd-score p[role="alert"] {
+  color: #992519;
+}
