@@ -1,4 +1,5 @@
 "use client";
+import { itinerary, hhmm, scheduleFor } from "@/lib/ride-timing";
 import Cinema from "./cinema";
 import { usePathname } from "next/navigation";
 import {
@@ -277,7 +278,7 @@ function Board({
       <section className="rd-hero">
         <Road />
         <div>
-          <div className="rd-kicker">PRISHTINË → KAMPUSI AAB</div>
+          <div className="rd-kicker">KOSOVË → KAMPUSI AAB</div>
           <h1>Klasa në lëvizje</h1>
           <p>
             {all.length} pjesëmarrës · Deri në {time(r.until).slice(0, 5)} ·
@@ -434,7 +435,8 @@ function Student({ view, send }: { view: View; send: Send }) {
               : (p.capacity ? "Shofer" : "Udhëtar") +
                 " · " +
                 areas[p.area] +
-                " → AAB"}
+                " · " +
+                itinerary(p.area, r.scope)}
           </p>
         </div>
       </section>
@@ -459,6 +461,10 @@ function Student({ view, send }: { view: View; send: Send }) {
               ))}
             </select>
           </label>
+          <p>
+            {itinerary(area, r.scope)} · Orar i simuluar me rezervë për trafik
+            dhe parkim. Takimi bëhet te pika e shoferit.
+          </p>
           {driver && (
             <label>
               Vende për udhëtarë
@@ -555,7 +561,9 @@ function Student({ view, send }: { view: View; send: Send }) {
               </h2>
               <Profile
                 p={current}
-                detail={areas[current.area] + " → AAB · " + current.group}
+                detail={
+                  areas[current.area] + " · " + itinerary(current.area, r.scope)
+                }
               />
               <p>
                 {p.status === "accepted"
@@ -595,6 +603,8 @@ function Student({ view, send }: { view: View; send: Send }) {
                   p={car}
                   detail={
                     areas[car.area] +
+                    " · " +
+                    hhmm(scheduleFor(r.scope).departures[car.area]) +
                     " · " +
                     car.capacity +
                     " lirë · " +
@@ -679,6 +689,11 @@ function Welcome({
         ) : view.staff ? (
           <>
             <h2>Hap eksperimentin</h2>
+            <p>
+              <a href="/staff/rideshare/prova">
+                Prova private · 40 emra nga regjistri →
+              </a>
+            </p>
             <a href="/rideshare/demo">
               Provo animacionin · 10 shoferë dhe 30 udhëtarë →
             </a>

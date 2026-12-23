@@ -5,6 +5,9 @@ export const areas = [
   "Mati 1",
   "Arbëri",
   "Qendër",
+  "Gjilan",
+  "Ferizaj",
+  "Istog",
 ] as const;
 export type Group = "G1" | "G2";
 export type Scope = Group | "both";

@@ -3,6 +3,7 @@ import { useState, useEffect, type CSSProperties } from "react";
 import { areas, seats, type Round } from "@/lib/ride";
 import { demoAt, stages } from "./scenario";
 import "./cinema.css";
+import { hhmm, scheduleFor } from "@/lib/ride-timing";
 
 function Car({ number: n, progress }: { number: number; progress: number }) {
   return (
@@ -49,10 +50,12 @@ export default function Cinema({
   live,
   close,
   lost = false,
+  roster,
 }: {
   live?: Round;
   close?: () => void;
   lost?: boolean;
+  roster?: { name: string; group: "G1" | "G2" }[];
 }) {
   const [clock, setClock] = useState(0),
     [paused, pause] = useState(false),
@@ -69,7 +72,21 @@ export default function Cinema({
     }, 100);
     return () => clearInterval(timer);
   }, [active, paused]);
-  const r = trip || live || demoAt(clock);
+  const frame = trip || live || demoAt(clock);
+  const r = roster
+    ? {
+        ...frame,
+        people: frame.people.map((p) => ({ ...p, ...roster[p.id - 1] })),
+      }
+    : frame;
+  const plan = scheduleFor(r.scope);
+  const first = Math.min(
+    plan.arrival - 1,
+    ...r.people.filter((d) => d.capacity).map((d) => plan.departures[d.area]),
+  );
+  const now =
+    first +
+    Math.max(0, Math.min(1, (clock - 39) / 20)) * (plan.arrival - first);
   const drivers = r.people.filter((p) => p.capacity),
     riders = r.people.filter((p) => !p.capacity);
   const ready = riders.filter((p) => p.status === "accepted").length,
@@ -89,11 +106,15 @@ export default function Cinema({
         seatMap.set(p.id, { gridRow: i + 1, gridColumn: j + 1 }),
       );
   });
-  const progress = drivers.map((d, i) =>
+  const progress = drivers.map((d) =>
     seats(r.people, d.id)
       ? Math.max(
           0,
-          Math.min(1, (clock - 39 - (i % 10) * 0.47) / (12 + (i % 4) * 1.4)),
+          Math.min(
+            1,
+            (now - plan.departures[d.area]) /
+              (plan.arrival - plan.departures[d.area]),
+          ),
         )
       : 0,
   );
@@ -112,7 +133,9 @@ export default function Cinema({
           <i>↗</i> RideShare{" "}
           <small>
             {!live
-              ? "DEMO · 40 PROFILE SINTETIKE"
+              ? roster
+                ? "PROVË PRIVATE · ROLE TË SIMULUARA"
+                : "DEMO · 40 PROFILE SINTETIKE"
               : trip
                 ? "SIMULIM I NISJES"
                 : lost
@@ -194,7 +217,8 @@ export default function Cinema({
           <span className="rs-ok">✓ {ready} pranuar</span>
         </div>
         <div>
-          NISJA <span>→</span> AAB <b>{arrived} në kampus</b>
+          <b>{hhmm(now)}</b> → AAB {hhmm(plan.arrival)}{" "}
+          <span>Ligjërata {hhmm(plan.start)}</span>
         </div>
       </section>
       <div className="rs-stage">
@@ -205,7 +229,7 @@ export default function Cinema({
               <div>
                 {d.name}
                 <small>
-                  {areas[d.area]} · {d.group}
+                  {areas[d.area]} · {hhmm(plan.departures[d.area])} · {d.group}
                 </small>
               </div>
               <em>
@@ -256,7 +280,9 @@ export default function Cinema({
         </div>
       </div>
       <footer>
-        <b>{clock >= 39 ? "NË RRUGË" : "AKTIVITETI"}</b>
+        <b>
+          {clock >= 59 ? "NË AAB" : clock >= 39 ? "NË RRUGË" : "AKTIVITETI"}
+        </b>
         <strong key={latest?.time}>
           {clock >= 39
             ? (clock >= 60
@@ -271,7 +297,11 @@ export default function Cinema({
                 )
               : "Zgjidhni rolin në telefon për të hyrë në klasë."}
         </strong>
-        <span>◷ Pritje　✓ Pranim　✕ Refuzim</span>
+        <span>
+          {clock >= 39
+            ? "Orar i simuluar · 15 min para ligjëratës"
+            : "◷ Pritje　✓ Pranim　✕ Refuzim"}
+        </span>
       </footer>
       {active && (
         <progress

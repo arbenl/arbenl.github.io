@@ -49,9 +49,9 @@ function scenario() {
     act(i < 10 ? i * 0.45 : 5 + (i - 10) * 0.21, i + 1, {
       action: "join",
       capacity: i < 10 ? 3 : 0,
-      area: (i % 10) % 6,
+      area: [8, 6, 7, 0, 1, 2, 3, 4, 5, 0][i % 10],
     });
-  const refused = [2, 5, 8];
+  const refused = [3, 5, 9];
   for (let i = 0; i < 30; i++)
     act(12 + i * 0.24, 11 + i, { action: "request", target: (i % 10) + 1 });
   for (let i = 0; i < 30; i++)

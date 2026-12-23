@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/session";
 import { CURRENT_COURSE } from "@/lib/attendance/current-course";
 import {
+  areas,
   Rule,
   play,
   project,
@@ -31,7 +32,12 @@ const schema = z
     ]),
     scope: z.enum(["G1", "G2", "both"]).optional(),
     round: z.string().uuid().optional(),
-    area: z.number().int().min(0).max(5).optional(),
+    area: z
+      .number()
+      .int()
+      .min(0)
+      .max(areas.length - 1)
+      .optional(),
     capacity: z.number().int().min(0).max(4).optional(),
     target: z.number().int().positive().optional(),
   })
